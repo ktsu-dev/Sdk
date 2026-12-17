@@ -8,4 +8,11 @@
          reference resolve a real assembly instead of being pruned. -->
     <PackageVersion Include="System.Text.Json" Version="10.0.2" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- 10.0.2 is deliberate: it has to sit above net9.0's 9.0.x and below the 10.0.x that net10.0
+         ships, so only the net9.0 inner build reports. This fixture is never packed or shipped, so
+         the System.Text.Json advisories against 10.0.2 are suppressed rather than failing restore. -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-mr7c-36pq-2g89" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-jhxf-6qff-p2jg" />
+  </ItemGroup>
 </Project>
