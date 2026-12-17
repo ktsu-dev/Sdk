@@ -1,3 +1,8 @@
+## v2.31.6-pre.1 (prerelease)
+
+Changes since v2.31.5:
+
+- Suppress System.Text.Json advisories in the KTSU0008 fixture (#120) ([@matt-edmondson](https://github.com/matt-edmondson))
 ## v2.31.5 (patch)
 
 Changes since v2.31.4:
@@ -9,9 +14,7 @@ Changes since v2.31.4:
 - Skip generated files when anchoring KTSU0001 and KTSU0002 [patch] (#116) ([@matt-edmondson](https://github.com/matt-edmondson))
 ## v2.31.5-pre.1 (prerelease)
 
-Changes since v2.31.4:
-
-- Bump the microsoft group with 1 update ([@dependabot[bot]](https://github.com/dependabot[bot]))
+Incremental prerelease update.
 ## v2.31.4 (patch)
 
 Changes since v2.31.3:
