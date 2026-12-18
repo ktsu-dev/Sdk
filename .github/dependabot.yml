@@ -10,6 +10,12 @@ updates:
     # 3.x (the last license-key-free line); still allow 3.1.x patch/minor bumps.
     - dependency-name: "SixLabors.ImageSharp"
       update-types: ["version-update:semver-major"]
+    # ktsu.Sdk.Analyzers compiles against the oldest Roslyn it supports (4.5.0), so that older
+    # compilers still load it instead of skipping it with CS9057. A version bump here would
+    # silently raise that floor, so these move only by hand (see Sdk.Analyzers.csproj). The test
+    # project's newer Workspaces reference is covered too and is bumped by hand with it.
+    - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+    - dependency-name: "Microsoft.CodeAnalysis.CSharp.Workspaces"
   groups:
     ktsu:
       patterns:

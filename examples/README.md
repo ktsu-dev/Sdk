@@ -100,7 +100,7 @@ To build against a **local** (in-development) SDK, pack it to a feed and point a
 `nuget.config` at it — exactly what the integration tests automate. See
 [`../test/Sdk.Examples.Tests`](../test/Sdk.Examples.Tests).
 
-If your `dotnet` SDK ships an older Roslyn than `ktsu.Sdk.Analyzers` was built against, the
-analyzers will not load (CS9057). Set `KTSU_TOOLSET` to a matching
-`Microsoft.Net.Compilers.Toolset` version when running the integration tests to pin a
-compatible compiler, e.g. `KTSU_TOOLSET=5.3.0 dotnet test …`.
+`ktsu.Sdk.Analyzers` is built against Roslyn 4.5.0, so it loads on any compiler from 4.5 on
+(Visual Studio 17.5, .NET SDK 7.0.200 and later). On an older `dotnet` SDK the analyzers will not
+load (CS9057). Set `KTSU_TOOLSET` to a newer `Microsoft.Net.Compilers.Toolset` version when
+running the integration tests to pin a compatible compiler, e.g. `KTSU_TOOLSET=4.8.0 dotnet test …`.

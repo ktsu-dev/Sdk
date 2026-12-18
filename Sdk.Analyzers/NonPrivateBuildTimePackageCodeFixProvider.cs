@@ -41,7 +41,7 @@ public class NonPrivateBuildTimePackageCodeFixProvider : CodeFixProvider
 		RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline);
 
 	/// <inheritdoc/>
-	public override ImmutableArray<string> FixableDiagnosticIds => [NonPrivateBuildTimePackageAnalyzer.DiagnosticId];
+	public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(NonPrivateBuildTimePackageAnalyzer.DiagnosticId);
 
 	/// <inheritdoc/>
 	public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;

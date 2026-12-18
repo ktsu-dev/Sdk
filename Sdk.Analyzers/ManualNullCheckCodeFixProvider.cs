@@ -23,7 +23,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 public class ManualNullCheckCodeFixProvider : CodeFixProvider
 {
 	/// <inheritdoc/>
-	public override ImmutableArray<string> FixableDiagnosticIds => [ManualNullCheckAnalyzer.DiagnosticId];
+	public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(ManualNullCheckAnalyzer.DiagnosticId);
 
 	/// <inheritdoc/>
 	public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;

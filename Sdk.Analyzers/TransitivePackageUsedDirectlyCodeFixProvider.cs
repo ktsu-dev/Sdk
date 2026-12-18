@@ -26,7 +26,7 @@ using Microsoft.CodeAnalysis.Text;
 public class TransitivePackageUsedDirectlyCodeFixProvider : CodeFixProvider
 {
 	/// <inheritdoc/>
-	public override ImmutableArray<string> FixableDiagnosticIds => [TransitivePackageUsedDirectlyAnalyzer.DiagnosticId];
+	public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(TransitivePackageUsedDirectlyAnalyzer.DiagnosticId);
 
 	/// <inheritdoc/>
 	public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;

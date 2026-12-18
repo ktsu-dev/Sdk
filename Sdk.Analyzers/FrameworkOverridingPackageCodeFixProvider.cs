@@ -36,7 +36,7 @@ public class FrameworkOverridingPackageCodeFixProvider : CodeFixProvider
 	internal const string PruningWarning = "NU1510";
 
 	/// <inheritdoc/>
-	public override ImmutableArray<string> FixableDiagnosticIds => [FrameworkOverridingPackageAnalyzer.DiagnosticId];
+	public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(FrameworkOverridingPackageAnalyzer.DiagnosticId);
 
 	/// <inheritdoc/>
 	public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;

@@ -30,9 +30,24 @@
     <SymbolPackageFormat></SymbolPackageFormat>
   </PropertyGroup>
 
+  <!--
+    Roslyn compiler packages are the API floor, not the version the analyzer runs on. A host
+    compiler older than the referenced version skips the analyzer with CS9057, so these stay at
+    the oldest version that has every API used here. 4.5.0 is that floor:
+    CodeFixContext.TextDocument (code fixes on additional files, used by the package-graph fixers)
+    first shipped in 4.5. Before raising it, check that the new API is worth dropping older
+    compilers.
+
+    Do not use collection expressions for ImmutableArray here. Roslyn 4.5 pins
+    System.Collections.Immutable 6.0, which has no CollectionBuilder support (CS9210), and the
+    analyzer must not carry a newer one because the host supplies it.
+
+    Microsoft.CodeAnalysis.Analyzers is the dev-time rules package (RS*), versioned separately,
+    and has no effect on which compilers load the analyzer, so it tracks the latest.
+  -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.9.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.5.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.5.0" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" PrivateAssets="all" />
   </ItemGroup>
 
