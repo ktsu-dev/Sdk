@@ -27,9 +27,10 @@
     <PackageReference Include="MSTest.TestAdapter" Version="3.6.4" />
     <PackageReference Include="MSTest.TestFramework" Version="3.6.4" />
     <!--
-      Roslyn, at the version the analyzer is built against, so analyzers and code fixes can be run
-      in-process by CodeFixHarness, and the code fixes' text edits can be tested on a SourceText
-      directly. Building an example only shows that a diagnostic fires; it never applies a fix, so a
+      Roslyn, so analyzers and code fixes can be run in-process by CodeFixHarness, and the code
+      fixes' text edits can be tested on a SourceText directly. This is deliberately newer than the
+      4.5.0 floor the analyzer is compiled against: the analyzer then runs on a current compiler, as
+      it does in consumer builds, while the floor is enforced by the analyzer project's own build. Building an example only shows that a diagnostic fires; it never applies a fix, so a
       fix that produces code which doesn't compile went unnoticed.
     -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.9.0" />

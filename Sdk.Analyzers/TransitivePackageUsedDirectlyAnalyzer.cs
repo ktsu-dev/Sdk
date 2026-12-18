@@ -63,7 +63,7 @@ public class TransitivePackageUsedDirectlyAnalyzer : KtsuAnalyzerBase
 	private static readonly DiagnosticDescriptor Rule = CreateRule(DiagnosticId, Title, MessageFormat, Description);
 
 	/// <inheritdoc/>
-	public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
+	public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
 	/// <inheritdoc/>
 	public override void Initialize(AnalysisContext context)

@@ -42,7 +42,7 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 		reportedAtCompilationEnd: false);
 
 	/// <inheritdoc/>
-	public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
+	public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
 	/// <inheritdoc/>
 	public override void Initialize(AnalysisContext context)

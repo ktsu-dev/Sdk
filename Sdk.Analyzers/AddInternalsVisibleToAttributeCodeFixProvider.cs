@@ -25,7 +25,7 @@ public class AddInternalsVisibleToAttributeCodeFixProvider : CodeFixProvider
 {
 
 	/// <inheritdoc/>
-	public override ImmutableArray<string> FixableDiagnosticIds => [MissingInternalsVisibleToAttributeAnalyzer.DiagnosticId];
+	public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(MissingInternalsVisibleToAttributeAnalyzer.DiagnosticId);
 
 	/// <inheritdoc/>
 	public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;

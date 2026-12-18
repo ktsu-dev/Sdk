@@ -24,7 +24,7 @@ public class PreferEnsureNotNullCodeFixProvider : CodeFixProvider
 {
 
 	/// <inheritdoc/>
-	public override ImmutableArray<string> FixableDiagnosticIds => [PreferEnsureNotNullAnalyzer.DiagnosticId];
+	public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(PreferEnsureNotNullAnalyzer.DiagnosticId);
 
 	/// <inheritdoc/>
 	public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;

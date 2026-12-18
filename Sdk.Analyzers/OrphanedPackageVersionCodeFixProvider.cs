@@ -23,7 +23,7 @@ using Microsoft.CodeAnalysis.Text;
 public class OrphanedPackageVersionCodeFixProvider : CodeFixProvider
 {
 	/// <inheritdoc/>
-	public override ImmutableArray<string> FixableDiagnosticIds => [OrphanedPackageVersionAnalyzer.DiagnosticId];
+	public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(OrphanedPackageVersionAnalyzer.DiagnosticId);
 
 	/// <inheritdoc/>
 	public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
