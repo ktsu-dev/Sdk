@@ -1,3 +1,12 @@
+## v2.32.0 (minor)
+
+Changes since v2.31.0:
+
+- [patch] Stop discarding a test project's explicit TargetFrameworks ([@Claude](https://github.com/Claude))
+- [patch] Use Path.Join in the test-matrix helper ([@Claude](https://github.com/Claude))
+- [patch] Use Path.Join in WebSdkContentTests ([@matt-edmondson](https://github.com/matt-edmondson))
+- fix: copy appsettings files on the plain-SDK web path [patch] ([@matt-edmondson](https://github.com/matt-edmondson))
+- Lower ktsu.Sdk.Analyzers' Roslyn floor from 5.9.0 to 4.5.0 ([@Claude](https://github.com/Claude))
 ## v2.31.6-pre.1 (prerelease)
 
 Changes since v2.31.5:
