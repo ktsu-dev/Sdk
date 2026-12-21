@@ -205,6 +205,8 @@ public class TransitivePackageUsedDirectlyCodeFixProvider : CodeFixProvider
 		}
 		catch (XmlException)
 		{
+			// Not well-formed: there is no anchor to trust, so the caller adds a new ItemGroup.
+			return -1;
 		}
 
 		return -1;
@@ -218,11 +220,10 @@ public class TransitivePackageUsedDirectlyCodeFixProvider : CodeFixProvider
 		System.Collections.Generic.List<int> starts = [0];
 		for (int index = 0; index < text.Length; index++)
 		{
-			if (text[index] == '\n')
-			{
-				starts.Add(index + 1);
-			}
-			else if (text[index] == '\r' && (index + 1 >= text.Length || text[index + 1] != '\n'))
+			// A lone CR ends a line too; in a CRLF pair the LF does.
+			bool endsLine = text[index] == '\n'
+				|| (text[index] == '\r' && (index + 1 >= text.Length || text[index + 1] != '\n'));
+			if (endsLine)
 			{
 				starts.Add(index + 1);
 			}
