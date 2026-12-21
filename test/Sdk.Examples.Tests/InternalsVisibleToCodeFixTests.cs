@@ -139,7 +139,7 @@ public sealed class InternalsVisibleToCodeFixTests
         project = project.AddAnalyzerConfigDocument(
             ".globalconfig",
             SourceText.From(GlobalConfig),
-            filePath: Path.Combine(Path.GetTempPath(), "ktsu.Service", ".globalconfig")).Project;
+            filePath: Path.Join(Path.GetTempPath(), "ktsu.Service", ".globalconfig")).Project;
         Document document = project.AddDocument("Greeter.cs", SourceText.From(source));
 
         Compilation compilation = (await document.Project.GetCompilationAsync().ConfigureAwait(false))!;
