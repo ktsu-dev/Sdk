@@ -7,9 +7,11 @@ namespace ktsu.Sdk.Analyzers;
 using System;
 using System.Collections.Immutable;
 using System.Composition;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
@@ -125,19 +127,23 @@ public class TransitivePackageUsedDirectlyCodeFixProvider : CodeFixProvider
 	}
 
 	/// <summary>
-	/// Inserts an item element next to an existing item of the same kind, or in a new ItemGroup
-	/// before the closing Project tag when no suitable anchor exists.
+	/// Inserts an item element next to an existing item of the same kind in an unconditional
+	/// ItemGroup, or in a new ItemGroup before the closing Project tag when no such anchor exists.
 	/// </summary>
-	private static SourceText InsertElement(SourceText text, string element)
+	/// <remarks>
+	/// An anchor inside a conditional ItemGroup, such as a TFM-specific one, would give the new
+	/// item only that condition, so the diagnostic would keep firing on the other frameworks.
+	/// Commented-out elements are not anchors.
+	/// </remarks>
+	internal static SourceText InsertElement(SourceText text, string element)
 	{
 		string content = text.ToString();
 		string newLine = content.Contains("\r\n") ? "\r\n" : "\n";
 
 		// The element word ("PackageReference" / "PackageVersion") drives anchor detection.
 		string elementName = element.Substring(1, element.IndexOf(' ') - 1);
-		string anchor = "<" + elementName;
 
-		int anchorIndex = content.IndexOf(anchor, StringComparison.Ordinal);
+		int anchorIndex = FindUnconditionalAnchor(content, elementName);
 		if (anchorIndex >= 0)
 		{
 			int lineStart = content.LastIndexOf('\n', anchorIndex) + 1;
@@ -155,5 +161,73 @@ public class TransitivePackageUsedDirectlyCodeFixProvider : CodeFixProvider
 		return closeProject >= 0
 			? SourceText.From(content.Insert(closeProject, block))
 			: SourceText.From(content + newLine + block);
+	}
+
+	/// <summary>
+	/// The offset of the '&lt;' of the first <paramref name="elementName"/> element that is a direct
+	/// child of an ItemGroup directly under Project, where neither the group nor the element has a
+	/// Condition. Returns -1 when there is none or the file is not well-formed XML.
+	/// </summary>
+	private static int FindUnconditionalAnchor(string content, string elementName)
+	{
+		int[] lineStarts = ComputeLineStarts(content);
+		XmlReaderSettings settings = new()
+		{
+			DtdProcessing = DtdProcessing.Prohibit,
+			XmlResolver = null,
+			IgnoreComments = true,
+		};
+
+		try
+		{
+			using StringReader stringReader = new(content);
+			using XmlReader reader = XmlReader.Create(stringReader, settings);
+			IXmlLineInfo lineInfo = (IXmlLineInfo)reader;
+			bool inUnconditionalGroup = false;
+
+			while (reader.Read())
+			{
+				if (reader.NodeType != XmlNodeType.Element)
+				{
+					continue;
+				}
+
+				if (reader.Depth == 1)
+				{
+					inUnconditionalGroup = reader.LocalName == "ItemGroup" && !HasCondition(reader);
+				}
+				else if (reader.Depth == 2 && inUnconditionalGroup && reader.LocalName == elementName && !HasCondition(reader))
+				{
+					// LinePosition is the 1-based column of the element name, just after the '<'.
+					return lineStarts[lineInfo.LineNumber - 1] + lineInfo.LinePosition - 2;
+				}
+			}
+		}
+		catch (XmlException)
+		{
+		}
+
+		return -1;
+	}
+
+	private static bool HasCondition(XmlReader reader) =>
+		!string.IsNullOrWhiteSpace(reader.GetAttribute("Condition"));
+
+	private static int[] ComputeLineStarts(string text)
+	{
+		System.Collections.Generic.List<int> starts = [0];
+		for (int index = 0; index < text.Length; index++)
+		{
+			if (text[index] == '\n')
+			{
+				starts.Add(index + 1);
+			}
+			else if (text[index] == '\r' && (index + 1 >= text.Length || text[index + 1] != '\n'))
+			{
+				starts.Add(index + 1);
+			}
+		}
+
+		return [.. starts];
 	}
 }
