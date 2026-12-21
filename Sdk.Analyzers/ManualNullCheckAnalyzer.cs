@@ -16,6 +16,9 @@ using Microsoft.CodeAnalysis.Diagnostics;
 /// - if (x == null) throw new ArgumentNullException(...)
 /// - if (x is null) throw new ArgumentNullException(...)
 /// - x ?? throw new ArgumentNullException(...)
+/// The fix replaces the whole guard with Ensure.NotNull(x), so a guard is only reported when that
+/// loses nothing: no else branch, no message or inner exception, and a paramName, if any, that names
+/// the checked expression.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
@@ -79,8 +82,16 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 			return;
 		}
 
+		// The fix replaces the whole if statement, so an else branch would be deleted with it.
+		if (ifStatement.Else is not null)
+		{
+			return;
+		}
+
 		// Check if the statement throws ArgumentNullException
-		if (!ThrowsArgumentNullException(ifStatement.Statement, context.SemanticModel))
+		ExpressionSyntax? thrown = GetThrownExpression(ifStatement.Statement);
+		if (!IsArgumentNullExceptionCreation(thrown, context.SemanticModel) ||
+			!IsReplaceableByEnsureNotNull(thrown!, argumentName, context.SemanticModel))
 		{
 			return;
 		}
@@ -117,6 +128,11 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 
 		// Get the argument name from the left side
 		string argumentName = coalesceExpr.Left.ToString();
+
+		if (!IsReplaceableByEnsureNotNull(throwExpr.Expression, argumentName, context.SemanticModel))
+		{
+			return;
+		}
 
 		ImmutableDictionary<string, string?> properties = ImmutableDictionary<string, string?>.Empty
 			.Add(ArgumentNameProperty, argumentName);
@@ -166,24 +182,37 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 		condition is BinaryExpressionSyntax binaryExpr &&
 		semanticModel.GetSymbolInfo(binaryExpr).Symbol is IMethodSymbol { MethodKind: MethodKind.UserDefinedOperator };
 
-	private static bool ThrowsArgumentNullException(StatementSyntax statement, SemanticModel semanticModel)
+	private static ExpressionSyntax? GetThrownExpression(StatementSyntax statement) => statement switch
 	{
-		// Handle direct throw statement
-		if (statement is ThrowStatementSyntax throwStatement)
+		ThrowStatementSyntax throwStatement => throwStatement.Expression,
+		BlockSyntax { Statements.Count: 1 } block when block.Statements[0] is ThrowStatementSyntax blockThrowStatement => blockThrowStatement.Expression,
+		_ => null,
+	};
+
+	/// <summary>
+	/// Whether Ensure.NotNull(argumentName) reports the same thing as the exception being thrown.
+	/// Ensure.NotNull names the checked expression and has no message, so an exception with a message
+	/// or inner exception, or whose paramName is not the checked expression, would lose information.
+	/// </summary>
+	private static bool IsReplaceableByEnsureNotNull(ExpressionSyntax creation, string argumentName, SemanticModel semanticModel)
+	{
+		ArgumentListSyntax? argumentList = creation is BaseObjectCreationExpressionSyntax objectCreation
+			? objectCreation.ArgumentList
+			: null;
+
+		if (argumentList is null || argumentList.Arguments.Count == 0)
 		{
-			return IsArgumentNullExceptionCreation(throwStatement.Expression, semanticModel);
+			return true;
 		}
 
-		// Handle block with single throw statement
-		if (statement is BlockSyntax block && block.Statements.Count == 1)
+		// Every single-argument constructor of ArgumentNullException takes the paramName.
+		if (argumentList.Arguments.Count > 1)
 		{
-			if (block.Statements[0] is ThrowStatementSyntax blockThrowStatement)
-			{
-				return IsArgumentNullExceptionCreation(blockThrowStatement.Expression, semanticModel);
-			}
+			return false;
 		}
 
-		return false;
+		Optional<object?> paramName = semanticModel.GetConstantValue(argumentList.Arguments[0].Expression);
+		return paramName.HasValue && paramName.Value is string name && name == argumentName;
 	}
 
 	private static bool IsArgumentNullExceptionCreation(ExpressionSyntax? expression, SemanticModel semanticModel)

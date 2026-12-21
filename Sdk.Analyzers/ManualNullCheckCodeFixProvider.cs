@@ -157,7 +157,8 @@ public class ManualNullCheckCodeFixProvider : CodeFixProvider
 			SyntaxFactory.IdentifierName("Ensure"),
 			SyntaxFactory.IdentifierName("NotNull"));
 
-		ArgumentSyntax argument = SyntaxFactory.Argument(SyntaxFactory.IdentifierName(argumentName));
+		// The checked expression can be a member access such as options.Name, which is not an identifier.
+		ArgumentSyntax argument = SyntaxFactory.Argument(SyntaxFactory.ParseExpression(argumentName));
 		ArgumentListSyntax argumentList = SyntaxFactory.ArgumentList(
 			SyntaxFactory.SingletonSeparatedList(argument));
 
