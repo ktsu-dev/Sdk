@@ -112,8 +112,8 @@ public sealed class ProjectNamespaceTests
     public void TestProjectNamespace_WithSpaceInSolutionName_MatchesTheTestAssemblyName()
     {
         using ExampleWorkspace workspace = ExampleWorkspace.Create(RepoLayout.Demo("Namespaces"));
-        string solution = Path.Combine(workspace.Root, "Namespaces.sln");
-        File.Move(solution, Path.Combine(workspace.Root, "My Lib.sln"));
+        string solution = Path.Join(workspace.Root, "Namespaces.sln");
+        File.Move(solution, Path.Join(workspace.Root, "My Lib.sln"));
         workspace.WriteFile("AUTHORS.md", "ktsu.dev\n");
         workspace.WriteFile(
             "My Lib.Test/My Lib.Test.csproj",
