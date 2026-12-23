@@ -59,7 +59,7 @@ public sealed class SdkGuardErrorTests
     {
         using ExampleWorkspace workspace = ExampleWorkspace.Create(RepoLayout.Demo("Web"));
 
-        string projectPath = Path.Combine(workspace.Root, "Web", "Web.csproj");
+        string projectPath = Path.Join(workspace.Root, "Web", "Web.csproj");
         string original = File.ReadAllText(projectPath);
         string plain = original.Replace("""<Project Sdk="Microsoft.NET.Sdk.Web">""", """<Project Sdk="Microsoft.NET.Sdk">""", StringComparison.Ordinal);
         Assert.AreNotEqual(original, plain, "The Web demo no longer uses Microsoft.NET.Sdk.Web as its outer SDK; update this test.");
@@ -84,7 +84,7 @@ public sealed class SdkGuardErrorTests
     /// </summary>
     private static void RedeclareTargetFrameworks(ExampleWorkspace workspace, string projectRelativePath, string sdkElement)
     {
-        string projectPath = Path.Combine(workspace.Root, projectRelativePath);
+        string projectPath = Path.Join(workspace.Root, projectRelativePath);
         string original = File.ReadAllText(projectPath);
         string redeclared = original.Replace(
             sdkElement,
