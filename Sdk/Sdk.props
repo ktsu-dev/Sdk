@@ -129,7 +129,14 @@
     <DirectoryPackagesPropsFileName>Directory.Packages.props</DirectoryPackagesPropsFileName>
     <EditorConfigFilePath>$([MSBuild]::NormalizePath("$(SolutionDir)\$(EditorConfigFileName)"))</EditorConfigFilePath>
     <GlobalJsonFilePath>$([MSBuild]::NormalizePath("$(SolutionDir)\$(GlobalJsonFileName)"))</GlobalJsonFilePath>
-    <DirectoryPackagesPropsFilePath>$([MSBuild]::NormalizePath("$(SolutionDir)\$(DirectoryPackagesPropsFileName)"))</DirectoryPackagesPropsFilePath>
+    <!-- The Directory.Packages.props NuGet imports: the nearest one above the project, which is not
+         necessarily in the solution directory (ktsu-dev/Sdk#123). NuGet records it in
+         DirectoryPackagesPropsPath, which Sdk.targets prefers once it is known; this is the same
+         lookup, so the value is right even where that property is not yet set. The SolutionDir
+         path is only the last resort, for a project with no CPM file above it at all. -->
+    <DirectoryPackagesPropsFilePath>$(DirectoryPackagesPropsPath)</DirectoryPackagesPropsFilePath>
+    <DirectoryPackagesPropsFilePath Condition="'$(DirectoryPackagesPropsFilePath)' == ''">$([MSBuild]::GetPathOfFileAbove('$(DirectoryPackagesPropsFileName)', '$(MSBuildProjectDirectory)'))</DirectoryPackagesPropsFilePath>
+    <DirectoryPackagesPropsFilePath Condition="'$(DirectoryPackagesPropsFilePath)' == ''">$([MSBuild]::NormalizePath("$(SolutionDir)\$(DirectoryPackagesPropsFileName)"))</DirectoryPackagesPropsFilePath>
 
     <CliProjectName>$(SolutionName).CLI</CliProjectName>
     <CliProjectFileName>$(CliProjectName).csproj</CliProjectFileName>

@@ -619,7 +619,8 @@ The SDK automatically includes the `ktsu.Sdk.Analyzers` package (with version sy
 
 **KTSU0005 (Error)**: Orphaned `PackageVersion` entry in `Directory.Packages.props`
 
-- Flags a centrally-managed version that no project in the solution references
+- Flags a centrally-managed version that no project under that `Directory.Packages.props` references
+- Reads the `Directory.Packages.props` NuGet imports, which may sit above the solution directory
 - Code fixer removes the entry
 - Disable with `<KtsuEnableOrphanedPackageVersionAnalysis>false</KtsuEnableOrphanedPackageVersionAnalysis>`
 

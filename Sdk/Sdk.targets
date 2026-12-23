@@ -126,6 +126,10 @@
     <_KtsuDirectPackagesFile>$(IntermediateOutputPath)ktsu.direct-packages.g.txt</_KtsuDirectPackagesFile>
     <_KtsuFrameworkPackagesFile>$(IntermediateOutputPath)ktsu.framework-packages.g.txt</_KtsuFrameworkPackagesFile>
     <_KtsuFrameworkOverrideFactsFile>$(IntermediateOutputPath)ktsu.framework-override-facts.g.txt</_KtsuFrameworkOverrideFactsFile>
+
+    <!-- Prefer the Directory.Packages.props NuGet actually imported (ktsu-dev/Sdk#123). Sdk.props
+         resolves the same file by walking up from the project, but this is authoritative. -->
+    <DirectoryPackagesPropsFilePath Condition="'$(DirectoryPackagesPropsPath)' != '' And Exists('$(DirectoryPackagesPropsPath)')">$(DirectoryPackagesPropsPath)</DirectoryPackagesPropsFilePath>
   </PropertyGroup>
 
   <!-- KTSU0005 ignore list: PackageVersion identifiers that must never be reported as orphans,
@@ -146,26 +150,28 @@
           Condition="'$(KtsuEnableOrphanedPackageVersionAnalysis)' == 'true' And '$(IsTestProject)' != 'true' And '$(ManagePackageVersionsCentrally)' == 'true' And Exists('$(DirectoryPackagesPropsFilePath)')"
           BeforeTargets="CoreCompile">
 
-    <!-- All package identifiers referenced by any project / Directory.Build file in the solution.
-         XmlPeek is used because sibling projects are not otherwise visible to this build. -->
-    <!-- EnsureTrailingSlash: when the SDK computes SolutionDir itself (e.g. a CI `dotnet build`
-         of a bare project, where MSBuild does not provide a slash-terminated SolutionDir) the value
-         has no trailing separator. Without it `$(SolutionDir)**\*.csproj` is a malformed glob that
-         matches nothing, so sibling projects go unseen and their referenced packages are falsely
-         reported as orphans. -->
+    <!-- All package identifiers referenced by any project / Directory.Build file governed by the
+         Directory.Packages.props. XmlPeek is used because sibling projects are not otherwise
+         visible to this build. -->
+    <!-- The scan starts at the CPM file's own directory, the scope its versions govern, not at
+         SolutionDir: the file can sit above the solution, with projects outside the solution
+         that still use its versions (ktsu-dev/Sdk#123). -->
+    <!-- EnsureTrailingSlash: GetDirectoryName yields no trailing separator, and without one
+         `$(dir)**\*.csproj` is a malformed glob that matches nothing, so sibling projects go unseen
+         and their referenced packages are falsely reported as orphans. -->
     <PropertyGroup>
-      <_KtsuSolutionDirSlash>$([MSBuild]::EnsureTrailingSlash('$(SolutionDir)'))</_KtsuSolutionDirSlash>
+      <_KtsuPackageScanDirSlash>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetDirectoryName('$(DirectoryPackagesPropsFilePath)'))))</_KtsuPackageScanDirSlash>
     </PropertyGroup>
     <!-- bin/obj are excluded from the glob: build output can contain copies of project files (and,
          in a deep tree, a great many other directories), and walking them costs real time on every
          inner build of every project without ever contributing a package reference. -->
     <ItemGroup>
-      <_KtsuPackageDeclaringFile Include="$(_KtsuSolutionDirSlash)**\*.csproj"
-                                Exclude="$(_KtsuSolutionDirSlash)**\bin\**;$(_KtsuSolutionDirSlash)**\obj\**" />
-      <_KtsuPackageDeclaringFile Include="$(_KtsuSolutionDirSlash)**\Directory.Build.props"
-                                Exclude="$(_KtsuSolutionDirSlash)**\bin\**;$(_KtsuSolutionDirSlash)**\obj\**" />
-      <_KtsuPackageDeclaringFile Include="$(_KtsuSolutionDirSlash)**\Directory.Build.targets"
-                                Exclude="$(_KtsuSolutionDirSlash)**\bin\**;$(_KtsuSolutionDirSlash)**\obj\**" />
+      <_KtsuPackageDeclaringFile Include="$(_KtsuPackageScanDirSlash)**\*.csproj"
+                                Exclude="$(_KtsuPackageScanDirSlash)**\bin\**;$(_KtsuPackageScanDirSlash)**\obj\**" />
+      <_KtsuPackageDeclaringFile Include="$(_KtsuPackageScanDirSlash)**\Directory.Build.props"
+                                Exclude="$(_KtsuPackageScanDirSlash)**\bin\**;$(_KtsuPackageScanDirSlash)**\obj\**" />
+      <_KtsuPackageDeclaringFile Include="$(_KtsuPackageScanDirSlash)**\Directory.Build.targets"
+                                Exclude="$(_KtsuPackageScanDirSlash)**\bin\**;$(_KtsuPackageScanDirSlash)**\obj\**" />
       <_KtsuPackageDeclaringFile Include="$(DirectoryPackagesPropsFilePath)" />
     </ItemGroup>
 

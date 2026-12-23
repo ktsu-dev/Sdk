@@ -59,6 +59,36 @@ public sealed class AnalyzerTriggerTests
     }
 
     /// <summary>
+    /// KTSU0005 must read the Directory.Packages.props that NuGet actually imports, not one assumed
+    /// to sit in the solution directory (ktsu-dev/Sdk#123).
+    /// </summary>
+    /// <remarks>
+    /// The example puts the CPM file one level above the solution directory, which NuGet honours.
+    /// The SDK used to look for it at <c>$(SolutionDir)/Directory.Packages.props</c>, found nothing,
+    /// and turned KTSU0005 off without a word. The sibling scan must also widen to the file's own
+    /// directory: Newtonsoft.Json is referenced only by a project outside the solution directory
+    /// but under the CPM file, so it is in use and must not be reported.
+    /// </remarks>
+    [TestMethod]
+    public void Analyzer_KTSU0005_Triggers_WhenDirectoryPackagesPropsIsAboveSolution()
+    {
+        using ExampleWorkspace workspace = ExampleWorkspace.Create(RepoLayout.Analyzer("KTSU0005-OrphanedPackageVersion-AboveSolution"));
+
+        CliResult result = workspace.Build("src/Consumer/Consumer.csproj");
+
+        Assert.IsFalse(result.Succeeded, $"Expected KTSU0005 to fail the build for Humanizer.Core.{Environment.NewLine}{result.Output}");
+        List<string> orphanLines = [.. result.Output
+            .Split('\n')
+            .Where(line => line.Contains("KTSU0005", StringComparison.Ordinal))];
+        Assert.IsTrue(
+            orphanLines.Any(line => line.Contains("'Humanizer.Core'", StringComparison.Ordinal)),
+            $"Expected KTSU0005 for the unused Humanizer.Core.{Environment.NewLine}{result.Output}");
+        Assert.IsFalse(
+            orphanLines.Any(line => line.Contains("'Newtonsoft.Json'", StringComparison.Ordinal)),
+            $"KTSU0005 must not fire for Newtonsoft.Json, which tools/Producer references.{Environment.NewLine}{result.Output}");
+    }
+
+    /// <summary>
     /// KTSU0005 must not fire for SDK-governed packages that carry a PackageVersion but no
     /// PackageReference: the KTSU0001 standard packages (e.g. System.Memory) and the
     /// Microsoft.Testing.Extensions.* runner family that MSTest.Sdk injects into test projects
