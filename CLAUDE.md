@@ -75,6 +75,9 @@ The SDK consists of multiple sub-SDKs:
     referenced with `ExcludeAssets="runtime"` (compile against it, satisfied by the host's copy) and
     the task code stays on the BCL. An ordinary `PackageReference` here produces a task that throws
     `FileNotFoundException` in consumer builds.
+  - **The MSBuild reference stays at its floor (17.3.2).** It is compile-time only, and a newer one
+    lets the task use APIs that Visual Studio 2022 and older SDK bands lack, failing at run time.
+    Dependabot ignores it and `MSBuildTaskFloorTests` fails if it moves (ktsu-dev/Sdk#125).
 
   The pure logic lives in `StyleConfigContent` (no MSBuild types), which
   `test/Sdk.Examples.Tests/StyleConfigContentTests.cs` covers directly — 14 cases in ~30s, against
