@@ -6,5 +6,7 @@
   <ItemGroup>
     <None Include="Sdk.props" Pack="true" PackagePath="\Sdk" />
     <None Include="Sdk.targets" Pack="true" PackagePath="\Sdk" />
+    <!-- Only the core SDK has one; see Sdk/Sdk.props. -->
+    <None Include="Sdk.BeforeMicrosoftNETSdk.targets" Pack="true" PackagePath="\Sdk" Condition="Exists('Sdk.BeforeMicrosoftNETSdk.targets')" />
   </ItemGroup>
 </Project>

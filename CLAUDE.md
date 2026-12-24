@@ -361,6 +361,14 @@ Every extension SDK overrides `TargetFrameworks` to pin a single framework: net1
 app, tool, desktop and Godot SDKs, the platform TFM for iOS/Android, and netstandard2.1 for
 Unity — the one profile Unity's scripting runtime can load.
 
+A test project single-targets the pinned framework by default: `Sdk.props` sets `TargetFramework`
+for it and `Sdk.targets` clears the matching `TargetFrameworks` default. A test project whose body
+sets only `<TargetFrameworks>`, as the README shows, gets a real matrix: `Sdk/Sdk.BeforeMicrosoftNETSdk.targets`
+clears the SDK's `TargetFramework` pin so MSBuild fans out. That file is imported through
+`BeforeMicrosoftNETSdkTargets`, because Microsoft.NET.Sdk decides `IsCrossTargetingBuild` before
+this SDK's `Sdk.targets` is imported, so clearing the pin there kept the list but built only the
+pinned leg (ktsu-dev/Sdk#55). `TargetFrameworkPolicyTests` asserts `IsCrossTargetingBuild`.
+
 ### Code Quality
 - `LangVersion=latest`
 - `Nullable=enable`

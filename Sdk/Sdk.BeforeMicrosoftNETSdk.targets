@@ -1,0 +1,27 @@
+<!-- ktsu.Sdk/Sdk.BeforeMicrosoftNETSdk.targets -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Imported through BeforeMicrosoftNETSdkTargets (set in Sdk.props): after the project body,
+       and before Microsoft.NET.Sdk's Sdk.targets decides IsCrossTargetingBuild. This SDK's own
+       Sdk.targets is imported after that decision, so anything that has to change whether a
+       project cross-targets belongs here rather than there. -->
+
+  <!-- A test project that asks for a framework matrix gets one.
+
+       Sdk.props pins TargetFramework for test projects so that, by default, they build one leg
+       directly. MSBuild fans out over TargetFrameworks only while TargetFramework is empty, so with
+       the pin left in place a body that sets only <TargetFrameworks>net10.0;net9.0</TargetFrameworks>,
+       which is what the README documents, kept its list but built and tested net10.0 alone, and
+       the suite went green (ktsu-dev/Sdk#55).
+
+       The pin is cleared only while it is still the SDK's: a TargetFramework the project body set
+       to something else is the project's own and is left alone. The SDK's TargetFrameworks default
+       for a test project equals the pin, so a list that still matches it is not a matrix either,
+       and Sdk.targets clears it as before. An inner build receives TargetFramework as a global
+       property, which this cannot override. -->
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true'
+                            And '$(TargetFrameworks)' != ''
+                            And '$(TargetFrameworks)' != '$(_KtsuSdkDefaultTestTargetFrameworks)'
+                            And '$(TargetFramework)' == '$(_KtsuSdkDefaultTestTargetFramework)'">
+    <TargetFramework></TargetFramework>
+  </PropertyGroup>
+</Project>
