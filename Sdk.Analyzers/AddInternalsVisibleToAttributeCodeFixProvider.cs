@@ -68,23 +68,8 @@ public class AddInternalsVisibleToAttributeCodeFixProvider : CodeFixProvider
 			return document;
 		}
 
-		// Check if using directive already exists
-
-		bool hasUsing = compilationUnit.Usings.Any(u =>
-			u.Name?.ToString() == "System.Runtime.CompilerServices");
-
-		// Create the using directive if needed
-
-		SyntaxList<UsingDirectiveSyntax> newUsings = compilationUnit.Usings;
-		if (!hasUsing)
-		{
-			UsingDirectiveSyntax usingDirective = SyntaxFactory.UsingDirective(
-				SyntaxFactory.ParseName("System.Runtime.CompilerServices"))
-				.WithTrailingTrivia(SyntaxFactory.CarriageReturnLineFeed);
-			newUsings = newUsings.Add(usingDirective);
-		}
-
-		// Create the InternalsVisibleTo attribute
+		// The attribute is written fully qualified, so it needs no using. Adding one gave IDE0005, and a
+		// top-level using breaks csharp_using_directive_placement = inside_namespace.
 
 		AttributeArgumentSyntax attributeArgument = SyntaxFactory.AttributeArgument(
 			SyntaxFactory.LiteralExpression(
@@ -96,19 +81,81 @@ public class AddInternalsVisibleToAttributeCodeFixProvider : CodeFixProvider
 			SyntaxFactory.AttributeArgumentList(
 				SyntaxFactory.SingletonSeparatedList(attributeArgument)));
 
+		// Use the file's own line ending rather than assuming CRLF.
+		SyntaxTrivia endOfLine = SyntaxFactory.EndOfLine(GetEndOfLine(compilationUnit));
+
 		AttributeListSyntax attributeList = SyntaxFactory.AttributeList(
 			SyntaxFactory.AttributeTargetSpecifier(SyntaxFactory.Token(SyntaxKind.AssemblyKeyword)),
 			SyntaxFactory.SingletonSeparatedList(attribute))
-			.WithTrailingTrivia(SyntaxFactory.CarriageReturnLineFeed);
+			.NormalizeWhitespace()
+			.WithTrailingTrivia(endOfLine);
 
-		// Add the attribute to the compilation unit
+		bool attributeComesFirst = compilationUnit.Externs.Count == 0
+			&& compilationUnit.Usings.Count == 0
+			&& compilationUnit.AttributeLists.Count == 0;
 
-		CompilationUnitSyntax newCompilationUnit = compilationUnit
-			.WithUsings(newUsings)
-			.AddAttributeLists(attributeList)
-			.WithLeadingTrivia(compilationUnit.GetLeadingTrivia())
-			.WithTrailingTrivia(compilationUnit.GetTrailingTrivia());
+		CompilationUnitSyntax newCompilationUnit;
+		if (attributeComesFirst)
+		{
+			// The new attribute becomes the first token, so move the file header onto it rather than
+			// copying it: copying left the original first token with the header too.
+			SyntaxToken firstToken = compilationUnit.GetFirstToken(includeZeroWidth: true);
+			SyntaxTriviaList leading = firstToken.LeadingTrivia;
+			int headerLength = GetHeaderLength(leading);
+
+			SyntaxTriviaList header = SyntaxFactory.TriviaList(leading.Take(headerLength));
+			SyntaxTriviaList rest = SyntaxFactory.TriviaList(leading.Skip(headerLength));
+
+			attributeList = attributeList
+				.WithLeadingTrivia(header)
+				.WithTrailingTrivia(endOfLine, endOfLine);
+
+			newCompilationUnit = compilationUnit
+				.ReplaceToken(firstToken, firstToken.WithLeadingTrivia(rest))
+				.WithAttributeLists(SyntaxFactory.SingletonList(attributeList));
+		}
+		else
+		{
+			newCompilationUnit = compilationUnit.AddAttributeLists(attributeList);
+		}
 
 		return document.WithSyntaxRoot(newCompilationUnit);
+	}
+
+	private static string GetEndOfLine(CompilationUnitSyntax compilationUnit)
+	{
+		SyntaxTrivia existing = compilationUnit.DescendantTrivia(descendIntoTrivia: true)
+			.FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+		return existing.IsKind(SyntaxKind.EndOfLineTrivia) ? existing.ToString() : "\n";
+	}
+
+	/// <summary>
+	/// The number of leading trivia that form the file header: everything up to and including the
+	/// last blank line before the first token. Trivia after it, such as a doc comment or a directive
+	/// that belongs to the first declaration, stays where it is.
+	/// </summary>
+	private static int GetHeaderLength(SyntaxTriviaList leading)
+	{
+		int headerLength = 0;
+		bool atLineStart = true;
+		for (int index = 0; index < leading.Count; index++)
+		{
+			SyntaxTrivia trivia = leading[index];
+			if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+			{
+				if (atLineStart)
+				{
+					headerLength = index + 1;
+				}
+
+				atLineStart = true;
+			}
+			else if (!trivia.IsKind(SyntaxKind.WhitespaceTrivia))
+			{
+				atLineStart = false;
+			}
+		}
+
+		return headerLength;
 	}
 }
