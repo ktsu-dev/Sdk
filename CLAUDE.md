@@ -76,6 +76,10 @@ The SDK consists of multiple sub-SDKs:
     the task code stays on the BCL. An ordinary `PackageReference` here produces a task that throws
     `FileNotFoundException` in consumer builds.
 
+  The cross-process lock lives in `StyleConfigLock`, also free of MSBuild types and covered by
+  `StyleConfigLockTests`. A lock recovered from a dead node (`AbandonedMutexException`) is owned by
+  the recovering thread and must be released, or every other node waits out the 120 s timeout (#65).
+
   The pure logic lives in `StyleConfigContent` (no MSBuild types), which
   `test/Sdk.Examples.Tests/StyleConfigContentTests.cs` covers directly — 14 cases in ~30s, against
   the end-to-end parallel-sync test that was previously the only coverage. That test used to take
