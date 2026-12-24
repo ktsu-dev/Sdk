@@ -89,23 +89,24 @@ public sealed class KtsuSyncStyleConfigFiles : Task
 	/// <returns>The mutex (when one could be created) and whether it is held.</returns>
 	private (Mutex? Mutex, bool Held) AcquireLock()
 	{
-		try
+		StyleConfigLockOutcome outcome = StyleConfigLock.Acquire(
+			StyleConfigContent.BuildMutexName(SyncScope), LockTimeout, out Mutex? mutex, out bool held, out string? error);
+
+		switch (outcome)
 		{
-			Mutex mutex = new(false, StyleConfigContent.BuildMutexName(SyncScope));
-			return (mutex, mutex.WaitOne(LockTimeout));
+			case StyleConfigLockOutcome.RecoveredAbandoned:
+				Log.LogMessage(MessageImportance.Low, "ktsu.Sdk: recovered a style config sync lock abandoned by a previous build.");
+				break;
+			case StyleConfigLockOutcome.Unavailable:
+				Log.LogMessage(MessageImportance.Low, "ktsu.Sdk: style config sync lock unavailable ({0}); relying on retries.", error);
+				break;
+			case StyleConfigLockOutcome.Acquired:
+			case StyleConfigLockOutcome.TimedOut:
+			default:
+				break;
 		}
-		catch (AbandonedMutexException)
-		{
-			// A node died holding the lock. The files are still consistent because every write is a
-			// whole-file write, so take ownership and carry on. The mutex object is lost here, which
-			// only means this process does not release it explicitly.
-			return (null, false);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or WaitHandleCannotBeOpenedException)
-		{
-			Log.LogMessage(MessageImportance.Low, "ktsu.Sdk: style config sync lock unavailable ({0}); relying on retries.", exception.Message);
-			return (null, false);
-		}
+
+		return (mutex, held);
 	}
 
 	/// <summary>

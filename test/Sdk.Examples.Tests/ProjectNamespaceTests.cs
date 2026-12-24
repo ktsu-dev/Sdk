@@ -100,4 +100,38 @@ public sealed class ProjectNamespaceTests
         Assert.AreEqual("MyLib", props["AssemblyName"], "AssemblyName");
         Assert.AreEqual("MyLib", props["PackageId"], "PackageId");
     }
+
+    /// <summary>
+    /// With a space in the solution name, the name KTSU0002 asks the library to grant
+    /// <c>InternalsVisibleTo</c> must be the test project's real assembly name. The test project's
+    /// identity has its space stripped (ktsu-dev/Sdk#73), so <c>TestProjectNamespace</c> has to as
+    /// well; before the fix it was <c>ktsu.My Lib.Test</c>, an assembly that never exists.
+    /// See ktsu-dev/Sdk#102.
+    /// </summary>
+    [TestMethod]
+    public void TestProjectNamespace_WithSpaceInSolutionName_MatchesTheTestAssemblyName()
+    {
+        using ExampleWorkspace workspace = ExampleWorkspace.Create(RepoLayout.Demo("Namespaces"));
+        string solution = Path.Join(workspace.Root, "Namespaces.sln");
+        File.Move(solution, Path.Join(workspace.Root, "My Lib.sln"));
+        workspace.WriteFile("AUTHORS.md", "ktsu.dev\n");
+        workspace.WriteFile(
+            "My Lib.Test/My Lib.Test.csproj",
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <Sdk Name="ktsu.Sdk" />
+              <PropertyGroup>
+                <TargetFramework>net10.0</TargetFramework>
+                <TargetFrameworks></TargetFrameworks>
+              </PropertyGroup>
+            </Project>
+            """);
+
+        IReadOnlyDictionary<string, string> library = workspace.Evaluate("My Lib/My Lib.csproj", "TestProjectNamespace", "AssemblyName");
+        IReadOnlyDictionary<string, string> test = workspace.Evaluate("My Lib.Test/My Lib.Test.csproj", "AssemblyName", "IsTestProject");
+
+        Assert.AreEqual("true", test["IsTestProject"], "the test project should be recognised as the solution's test project");
+        Assert.AreEqual("ktsu.MyLib.Test", test["AssemblyName"], "test project AssemblyName");
+        Assert.AreEqual(test["AssemblyName"], library["TestProjectNamespace"], "TestProjectNamespace");
+    }
 }

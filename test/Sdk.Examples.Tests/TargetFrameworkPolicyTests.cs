@@ -110,12 +110,19 @@ public sealed class TargetFrameworkPolicyTests
         SetTestProjectFrameworks(workspace, matrix);
 
         IReadOnlyDictionary<string, string> props = workspace.Evaluate(
-            "Calculator.Test/Calculator.Test.csproj", "TargetFrameworks");
+            "Calculator.Test/Calculator.Test.csproj", "TargetFrameworks", "TargetFramework", "IsCrossTargetingBuild");
 
         Assert.AreEqual(
             matrix,
             props["TargetFrameworks"],
             "A test project's explicit TargetFrameworks was discarded by the SDK.");
+
+        // Keeping the list is not enough: MSBuild dispatches one inner build per framework only
+        // when TargetFramework is empty, and Sdk.props pins it for test projects before the body
+        // is read. With the pin left in place the list is kept but only its first leg builds,
+        // and the suite still goes green (ktsu-dev/Sdk#55).
+        Assert.AreEqual(string.Empty, props["TargetFramework"], "TargetFramework");
+        Assert.AreEqual("true", props["IsCrossTargetingBuild"], "The test project does not fan out over its TargetFrameworks.");
     }
 
     /// <summary>
@@ -124,7 +131,8 @@ public sealed class TargetFrameworkPolicyTests
     /// <param name="workspace">The workspace holding the copied demo.</param>
     /// <param name="frameworks">
     /// The plural list to set, or empty to leave the project saying nothing about frameworks so
-    /// the SDK's own defaults are observable.
+    /// the SDK's own defaults are observable. Only the plural element is written, which is what
+    /// the README documents as the way to give a test project a framework matrix.
     /// </param>
     private static void SetTestProjectFrameworks(ExampleWorkspace workspace, string frameworks)
     {
@@ -143,7 +151,7 @@ public sealed class TargetFrameworkPolicyTests
         {
             rewritten = rewritten.Replace(
                 "<IsTestProject>true</IsTestProject>",
-                $"<IsTestProject>true</IsTestProject>\n    <TargetFramework></TargetFramework>\n    <TargetFrameworks>{frameworks}</TargetFrameworks>",
+                $"<IsTestProject>true</IsTestProject>\n    <TargetFrameworks>{frameworks}</TargetFrameworks>",
                 StringComparison.Ordinal);
         }
 

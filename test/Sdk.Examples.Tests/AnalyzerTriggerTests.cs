@@ -59,6 +59,79 @@ public sealed class AnalyzerTriggerTests
     }
 
     /// <summary>
+    /// KTSU0005 must split a sibling's multi-package <c>Include="A;B"</c>. The scan reads sibling
+    /// projects with XmlPeek, which returns the attribute as one string, so both ids used to be
+    /// reported as orphans and Consumer's build failed (ktsu-dev/Sdk#76).
+    /// </summary>
+    [TestMethod]
+    public void Analyzer_KTSU0005_DoesNotTrigger_For_SiblingMultiPackageInclude()
+    {
+        using ExampleWorkspace workspace = ExampleWorkspace.Create(RepoLayout.Analyzer("KTSU0005-OrphanedPackageVersion-CrossProject"));
+        workspace.WriteFile("Directory.Packages.props", CrossProjectPackageVersions("""<PackageVersion Include="Humanizer.Core" Version="2.14.1" />"""));
+        workspace.WriteFile("Producer/Producer.csproj", CrossProjectProducer("""<PackageReference Include="Newtonsoft.Json;Humanizer.Core" />"""));
+
+        CliResult result = workspace.Build("Consumer/Consumer.csproj");
+
+        CollectionAssert.DoesNotContain(
+            result.KtsuDiagnostics().ToList(),
+            "KTSU0005",
+            $"KTSU0005 must not fire for Newtonsoft.Json or Humanizer.Core, which Producer references in one Include.{Environment.NewLine}{result.Output}");
+        Assert.IsTrue(result.Succeeded, $"Expected a clean build with no orphan diagnostic.{Environment.NewLine}{result.Output}");
+    }
+
+    /// <summary>
+    /// KTSU0005 must not guess at a sibling's property-valued <c>Include="$(JsonPackage)"</c>, which
+    /// it cannot expand. Reporting the package it names as an orphan fails the build of every other
+    /// project in the solution (ktsu-dev/Sdk#76).
+    /// </summary>
+    [TestMethod]
+    public void Analyzer_KTSU0005_DoesNotTrigger_For_SiblingPropertyValuedInclude()
+    {
+        using ExampleWorkspace workspace = ExampleWorkspace.Create(RepoLayout.Analyzer("KTSU0005-OrphanedPackageVersion-CrossProject"));
+        workspace.WriteFile(
+            "Producer/Producer.csproj",
+            CrossProjectProducer("""<PackageReference Include="$(JsonPackage)" />""", """<JsonPackage>Newtonsoft.Json</JsonPackage>"""));
+
+        CliResult result = workspace.Build("Consumer/Consumer.csproj");
+
+        CollectionAssert.DoesNotContain(
+            result.KtsuDiagnostics().ToList(),
+            "KTSU0005",
+            $"KTSU0005 must not fire for Newtonsoft.Json, which Producer references through a property.{Environment.NewLine}{result.Output}");
+        Assert.IsTrue(result.Succeeded, $"Expected a clean build with no orphan diagnostic.{Environment.NewLine}{result.Output}");
+    }
+
+    private static string CrossProjectPackageVersions(string extraVersion) =>
+        $"""
+        <Project>
+          <PropertyGroup>
+            <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+          </PropertyGroup>
+          <ItemGroup>
+            <PackageVersion Include="Polyfill" Version="7.0.0" />
+            <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
+            {extraVersion}
+          </ItemGroup>
+        </Project>
+        """;
+
+    private static string CrossProjectProducer(string packageReference, string property = "") =>
+        $"""
+        <Project Sdk="Microsoft.NET.Sdk">
+          <Sdk Name="ktsu.Sdk" />
+          <PropertyGroup>
+            <TargetFramework>net10.0</TargetFramework>
+            <TargetFrameworks></TargetFrameworks>
+            {property}
+          </PropertyGroup>
+          <ItemGroup>
+            <PackageReference Include="Polyfill" PrivateAssets="all" />
+            {packageReference}
+          </ItemGroup>
+        </Project>
+        """;
+
+    /// <summary>
     /// KTSU0005 must not fire for SDK-governed packages that carry a PackageVersion but no
     /// PackageReference: the KTSU0001 standard packages (e.g. System.Memory) and the
     /// Microsoft.Testing.Extensions.* runner family that MSTest.Sdk injects into test projects

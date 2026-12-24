@@ -68,13 +68,12 @@ internal static class CodeFixHarness
     }
 
     /// <summary>
-    /// Runs the analyzer over the source and returns the diagnostics it reports.
+    /// Runs the analyzer over the source and returns the diagnostics it reports, without applying a fix.
     /// </summary>
-    internal static async Task<ImmutableArray<Diagnostic>> DiagnoseAsync(DiagnosticAnalyzer analyzer, string source)
+    internal static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(DiagnosticAnalyzer analyzer, string source)
     {
         using AdhocWorkspace workspace = new();
-        Document document = CreateDocument(workspace, source);
-        return await AnalyzeAsync(analyzer, document).ConfigureAwait(false);
+        return await AnalyzeAsync(analyzer, CreateDocument(workspace, source)).ConfigureAwait(false);
     }
 
     private static Document CreateDocument(AdhocWorkspace workspace, string source)
@@ -96,8 +95,9 @@ internal static class CodeFixHarness
             throw new InvalidOperationException("The source under test does not compile: " + string.Join("; ", compileErrors));
         }
 
-        // Only the subject's diagnostics: the Ensure stand-in is itself a null check.
+        // Only the subject's diagnostics: the Ensure stand-in is analyzed too, and is not under test.
+        SyntaxTree subject = (await document.GetSyntaxTreeAsync().ConfigureAwait(false))!;
         ImmutableArray<Diagnostic> diagnostics = await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync().ConfigureAwait(false);
-        return [.. diagnostics.Where(d => d.Location.SourceTree?.FilePath == document.FilePath || d.Location.SourceTree?.FilePath == document.Name)];
+        return [.. diagnostics.Where(d => d.Location.SourceTree == subject)];
     }
 }

@@ -50,9 +50,12 @@ public sealed class ManualNullCheckAnalyzerTests
     [DataRow(
         "string name = nameof(value); if (value is null) { throw new ArgumentNullException(name); }",
         DisplayName = "if: paramName is not a constant")]
+    [DataRow(
+        "if (value is null) { throw new ArgumentNullException(nameof(value)) { Source = \"C\" }; }",
+        DisplayName = "if: object initializer")]
     public async Task KTSU0004_DoesNotReport_WhenTheFixWouldChangeTheException(string check)
     {
-        ImmutableArray<Diagnostic> diagnostics = await CodeFixHarness.DiagnoseAsync(
+        ImmutableArray<Diagnostic> diagnostics = await CodeFixHarness.AnalyzeAsync(
             new ManualNullCheckAnalyzer(),
             Source(check)).ConfigureAwait(false);
 
@@ -71,7 +74,7 @@ public sealed class ManualNullCheckAnalyzerTests
     [DataRow("if (options.Path is null) { throw new ArgumentNullException(\"options.Path\"); }", DisplayName = "if: literal spelling the member access")]
     public async Task KTSU0004_Reports_WhenTheFixKeepsTheException(string check)
     {
-        ImmutableArray<Diagnostic> diagnostics = await CodeFixHarness.DiagnoseAsync(
+        ImmutableArray<Diagnostic> diagnostics = await CodeFixHarness.AnalyzeAsync(
             new ManualNullCheckAnalyzer(),
             Source(check)).ConfigureAwait(false);
 

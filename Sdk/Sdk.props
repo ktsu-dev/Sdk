@@ -591,9 +591,12 @@
     <Company Condition="'$(Company)' == ''">$(Authors.Replace(';', ', '))</Company>
     <Product Condition="'$(Product)' == ''">$(AssemblyName)</Product>
 
-    <!-- Build TestProjectNamespace safely -->
-    <TestProjectNamespace Condition="'$(AuthorsNamespace)' != '' And '$(TestProjectName)' != ''">$(AuthorsNamespace).$(TestProjectName)</TestProjectNamespace>
-    <TestProjectNamespace Condition="'$(AuthorsNamespace)' == '' And '$(TestProjectName)' != ''">$(TestProjectName)</TestProjectNamespace>
+    <!-- Build TestProjectNamespace safely. It names the test project's assembly, which strips
+         spaces from its identity like every project (_CleanProjectName above), so the space comes
+         out here too: "My Lib.Test" builds as ktsu.MyLib.Test, and KTSU0002 must ask for that
+         name, not one no assembly has (ktsu-dev/Sdk#102). -->
+    <TestProjectNamespace Condition="'$(AuthorsNamespace)' != '' And '$(TestProjectName)' != ''">$(AuthorsNamespace).$(TestProjectName.Replace(" ", ""))</TestProjectNamespace>
+    <TestProjectNamespace Condition="'$(AuthorsNamespace)' == '' And '$(TestProjectName)' != ''">$(TestProjectName.Replace(" ", ""))</TestProjectNamespace>
     <TestProjectNamespace Condition="'$(TestProjectName)' == ''">$(RootNamespace).Test</TestProjectNamespace>
 
     <!-- Assembly validation properties.
@@ -630,6 +633,17 @@
          marker that blanking cannot be conditional, and an explicit TargetFrameworks in a test
          project is silently discarded instead of honoured. -->
     <_KtsuSdkDefaultTestTargetFrameworks Condition="$(IsTestProject) == 'true'">$(TargetFrameworks)</_KtsuSdkDefaultTestTargetFrameworks>
+    <!-- And the singular pin, so it can be cleared when the project asked for a matrix:
+         MSBuild only fans out over TargetFrameworks while TargetFramework is empty. A
+         TargetFramework the project body set to something else is its own, and is left alone. -->
+    <_KtsuSdkDefaultTestTargetFramework Condition="$(IsTestProject) == 'true'">$(TargetFramework)</_KtsuSdkDefaultTestTargetFramework>
+    <!-- Microsoft.NET.Sdk decides IsCrossTargetingBuild at the top of its own Sdk.targets, which is
+         imported before this SDK's Sdk.targets, so clearing the pin there is too late. That file
+         imports BeforeMicrosoftNETSdkTargets first; Sdk.BeforeMicrosoftNETSdk.targets is the one
+         place after the project body and before that decision. Appended, so a value the consumer
+         already set is still imported. -->
+    <BeforeMicrosoftNETSdkTargets Condition="'$(BeforeMicrosoftNETSdkTargets)' == ''">$(MSBuildThisFileDirectory)Sdk.BeforeMicrosoftNETSdk.targets</BeforeMicrosoftNETSdkTargets>
+    <BeforeMicrosoftNETSdkTargets Condition="!$(BeforeMicrosoftNETSdkTargets.Contains('Sdk.BeforeMicrosoftNETSdk.targets'))">$(BeforeMicrosoftNETSdkTargets);$(MSBuildThisFileDirectory)Sdk.BeforeMicrosoftNETSdk.targets</BeforeMicrosoftNETSdkTargets>
 
     <!-- Package properties -->
     <!-- Conditional for the same reason as AssemblyName above: a consumer that set this before the
