@@ -196,6 +196,12 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 	/// </summary>
 	private static bool IsReplaceableByEnsureNotNull(ExpressionSyntax creation, string argumentName, SemanticModel semanticModel)
 	{
+		// An object initializer sets properties that Ensure.NotNull would not.
+		if (creation is BaseObjectCreationExpressionSyntax { Initializer: not null })
+		{
+			return false;
+		}
+
 		ArgumentListSyntax? argumentList = creation is BaseObjectCreationExpressionSyntax objectCreation
 			? objectCreation.ArgumentList
 			: null;
