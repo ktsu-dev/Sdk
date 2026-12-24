@@ -46,8 +46,12 @@
 
   <ItemGroup>
     <!-- Compile-time only: the host supplies these at run time. Pinned low deliberately - a task
-         assembly must not require a newer MSBuild than the oldest host it has to load in. -->
-    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.13.1" ExcludeAssets="runtime" PrivateAssets="all" />
+         assembly must not require a newer MSBuild than the oldest host it has to load in. 17.3
+         is the MSBuild of Visual Studio 2022 17.3 and the .NET 6.0.400 SDK, so every VS 2022
+         servicing band and every .NET 8+ SDK loads it. Dependabot ignores this package
+         (.github/dependabot.yml), and MSBuildTaskFloorTests fails if it moves: raise it by hand,
+         and only when the task needs an API the older hosts lack (ktsu-dev/Sdk#125). -->
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="17.3.2" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

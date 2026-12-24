@@ -179,15 +179,34 @@
              Query="//*[local-name()='PackageReference']/@Include"
              Condition="Exists('%(_KtsuPackageDeclaringFile.Identity)')"
              ContinueOnError="WarnAndContinue">
-      <Output TaskParameter="Result" ItemName="_KtsuReferencedPackages" />
+      <Output TaskParameter="Result" ItemName="_KtsuPeekedPackageReferences" />
     </XmlPeek>
 
     <XmlPeek XmlInputPath="%(_KtsuPackageDeclaringFile.Identity)"
              Query="//*[local-name()='GlobalPackageReference']/@Include"
              Condition="Exists('%(_KtsuPackageDeclaringFile.Identity)')"
              ContinueOnError="WarnAndContinue">
-      <Output TaskParameter="Result" ItemName="_KtsuReferencedPackages" />
+      <Output TaskParameter="Result" ItemName="_KtsuPeekedPackageReferences" />
     </XmlPeek>
+
+    <!-- XmlPeek returns each Include attribute exactly as written, escaped, without splitting on ';'
+         or expanding properties. Joining the results and unescaping them splits a multi-package
+         Include="A;B" into its ids (ktsu-dev/Sdk#76). An Include holding an MSBuild expression,
+         such as $(MyPackage) or @(Packages), names packages this build cannot see, so the scan
+         reports nothing rather than guess: KTSU0005 is an error, and a false one breaks the build
+         of every other project in the solution. -->
+    <PropertyGroup>
+      <_KtsuPeekedPackageText>@(_KtsuPeekedPackageReferences)</_KtsuPeekedPackageText>
+      <_KtsuPeekedPackageHasProperty>$(_KtsuPeekedPackageText.Contains('%24('))</_KtsuPeekedPackageHasProperty>
+      <_KtsuPeekedPackageHasItem>$(_KtsuPeekedPackageText.Contains('%40('))</_KtsuPeekedPackageHasItem>
+      <_KtsuPeekedPackageUnexpanded Condition="'$(_KtsuPeekedPackageHasProperty)' == 'true' Or '$(_KtsuPeekedPackageHasItem)' == 'true'">true</_KtsuPeekedPackageUnexpanded>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_KtsuPeekedPackageUnexpanded)' != 'true'">
+      <_KtsuReferencedPackages Include="$([MSBuild]::Unescape($(_KtsuPeekedPackageText)))" />
+    </ItemGroup>
+    <Message Importance="low"
+             Condition="'$(_KtsuPeekedPackageUnexpanded)' == 'true'"
+             Text="ktsu.Sdk: KTSU0005 skipped, a PackageReference Include in the solution uses an MSBuild expression whose packages cannot be resolved here." />
 
     <!-- Include the fully-evaluated references for the current project (covers SDK-injected refs). -->
     <ItemGroup>
@@ -209,6 +228,7 @@
       <_KtsuOrphanedPackageVersions Remove="@(KtsuOrphanedPackageVersionIgnore)" />
       <_KtsuOrphanedPackageVersions Remove="@(_KtsuOrphanedPackageVersions)"
                                     Condition="$([System.String]::new('%(Identity)').StartsWith('Microsoft.Testing.Extensions.'))" />
+      <_KtsuOrphanedPackageVersions Remove="@(_KtsuOrphanedPackageVersions)" Condition="'$(_KtsuPeekedPackageUnexpanded)' == 'true'" />
     </ItemGroup>
 
     <WriteLinesToFile File="$(_KtsuOrphanedPackageVersionsFile)"
@@ -315,9 +335,13 @@
     </ItemGroup>
   </Target>
 
-  <!-- Analyzer package - automatically included to enforce other requirements -->
+  <!-- Analyzer package - automatically included to enforce other requirements.
+       Version plus IsImplicitlyDefined, as the .NET SDK adds its own implicit packages: under Central
+       Package Management NuGet then needs no PackageVersion for it, and unlike VersionOverride it
+       still restores when a repository sets CentralPackageVersionOverrideEnabled=false (NU1013,
+       ktsu-dev/Sdk#105). -->
   <ItemGroup>
-    <PackageReference Include="ktsu.Sdk.Analyzers" VersionOverride="{version}" Condition="$(IsTestProject) == 'false'">
+    <PackageReference Include="ktsu.Sdk.Analyzers" Version="{version}" IsImplicitlyDefined="true" Condition="$(IsTestProject) == 'false'">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>

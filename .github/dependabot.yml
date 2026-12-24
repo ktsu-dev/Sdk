@@ -16,6 +16,13 @@ updates:
     # project's newer Workspaces reference is covered too and is bumped by hand with it.
     - dependency-name: "Microsoft.CodeAnalysis.CSharp"
     - dependency-name: "Microsoft.CodeAnalysis.CSharp.Workspaces"
+    # ktsu.Sdk.Tasks compiles against the oldest MSBuild it has to load in (17.3.2, Visual Studio
+    # 2022 17.3), so the compiler catches any API that older hosts lack. A bump here would raise that
+    # floor without anyone noticing, as the Microsoft group did five times (ktsu-dev/Sdk#125). These
+    # move only by hand; see Sdk.Tasks.csproj. Microsoft.Build.Framework comes in transitively and is
+    # listed in case it is ever referenced directly.
+    - dependency-name: "Microsoft.Build.Utilities.Core"
+    - dependency-name: "Microsoft.Build.Framework"
   groups:
     ktsu:
       patterns:
