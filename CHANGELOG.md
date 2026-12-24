@@ -1,3 +1,20 @@
+## v2.32.1 (patch)
+
+Changes since v2.32.0:
+
+- [patch] Join workspace paths with Path.Join in the guard tests ([@Claude](https://github.com/Claude))
+- [patch] Put Sdk.Tasks' MSBuild reference back at its 17.3.2 floor ([@Claude](https://github.com/Claude))
+- [patch] Test the KTSU1001, KTSU1004 and KTSU1005 guard errors ([@Claude](https://github.com/Claude))
+- Add only the attribute in the KTSU0002 fix, after the header [patch] ([@Claude](https://github.com/Claude))
+- Anchor the KTSU0006 fix on an unconditional ItemGroup [patch] ([@Claude](https://github.com/Claude))
+- Build the test globalconfig path with Path.Join [patch] ([@Claude](https://github.com/Claude))
+- Fill the XmlException catch and merge the line-start branches [patch] ([@Claude](https://github.com/Claude))
+- Leave KTSU0004 guards whose fix would delete code [patch] ([@Claude](https://github.com/Claude))
+- Reference ktsu.Sdk.Analyzers implicitly, not by VersionOverride [patch] ([@Claude](https://github.com/Claude))
+- Release a style-sync lock recovered from a dead node [patch] ([@Claude](https://github.com/Claude))
+- Split sibling package Includes before the KTSU0005 orphan check [patch] ([@Claude](https://github.com/Claude))
+- Strip spaces from TestProjectNamespace like the test assembly name [patch] ([@Claude](https://github.com/Claude))
+- Use Path.Join for the renamed solution paths in the #102 test [patch] ([@Claude](https://github.com/Claude))
 ## v2.32.0 (minor)
 
 Changes since v2.31.0:
