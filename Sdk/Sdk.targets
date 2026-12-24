@@ -329,9 +329,13 @@
     </ItemGroup>
   </Target>
 
-  <!-- Analyzer package - automatically included to enforce other requirements -->
+  <!-- Analyzer package - automatically included to enforce other requirements.
+       Version plus IsImplicitlyDefined, as the .NET SDK adds its own implicit packages: under Central
+       Package Management NuGet then needs no PackageVersion for it, and unlike VersionOverride it
+       still restores when a repository sets CentralPackageVersionOverrideEnabled=false (NU1013,
+       ktsu-dev/Sdk#105). -->
   <ItemGroup>
-    <PackageReference Include="ktsu.Sdk.Analyzers" VersionOverride="{version}" Condition="$(IsTestProject) == 'false'">
+    <PackageReference Include="ktsu.Sdk.Analyzers" Version="{version}" IsImplicitlyDefined="true" Condition="$(IsTestProject) == 'false'">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
