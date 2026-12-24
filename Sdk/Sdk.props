@@ -591,9 +591,12 @@
     <Company Condition="'$(Company)' == ''">$(Authors.Replace(';', ', '))</Company>
     <Product Condition="'$(Product)' == ''">$(AssemblyName)</Product>
 
-    <!-- Build TestProjectNamespace safely -->
-    <TestProjectNamespace Condition="'$(AuthorsNamespace)' != '' And '$(TestProjectName)' != ''">$(AuthorsNamespace).$(TestProjectName)</TestProjectNamespace>
-    <TestProjectNamespace Condition="'$(AuthorsNamespace)' == '' And '$(TestProjectName)' != ''">$(TestProjectName)</TestProjectNamespace>
+    <!-- Build TestProjectNamespace safely. It names the test project's assembly, which strips
+         spaces from its identity like every project (_CleanProjectName above), so the space comes
+         out here too: "My Lib.Test" builds as ktsu.MyLib.Test, and KTSU0002 must ask for that
+         name, not one no assembly has (ktsu-dev/Sdk#102). -->
+    <TestProjectNamespace Condition="'$(AuthorsNamespace)' != '' And '$(TestProjectName)' != ''">$(AuthorsNamespace).$(TestProjectName.Replace(" ", ""))</TestProjectNamespace>
+    <TestProjectNamespace Condition="'$(AuthorsNamespace)' == '' And '$(TestProjectName)' != ''">$(TestProjectName.Replace(" ", ""))</TestProjectNamespace>
     <TestProjectNamespace Condition="'$(TestProjectName)' == ''">$(RootNamespace).Test</TestProjectNamespace>
 
     <!-- Assembly validation properties.
