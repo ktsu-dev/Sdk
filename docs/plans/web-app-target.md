@@ -136,6 +136,8 @@ Verified by hand against the locally packed SDK, beyond what the demo asserts:
 - KTSU1004 fires on a re-declared `TargetFrameworks`.
 - KTSU1005 fires when the ASP.NET Core framework reference is missing.
 
+KTSU1004 and KTSU1005 have since been covered by `SdkGuardErrorTests`, alongside KTSU1001.
+
 ## Out of Scope
 
 - **Container image generation.** .NET's built-in `PublishContainer` support is a reasonable future

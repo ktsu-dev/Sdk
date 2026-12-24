@@ -145,6 +145,9 @@ The SDK consists of multiple sub-SDKs:
     on a single-framework project a `Build` hook fires after the compile it means to pre-empt.
     KTSU1001 and KTSU1004 escape this because a set `TargetFrameworks` implies an outer build,
     which dispatches inner builds from `Build` itself.
+  - KTSU1001, KTSU1004 and KTSU1005 are asserted by `test/Sdk.Examples.Tests/SdkGuardErrorTests.cs`.
+    The KTSU1005 test also asserts that no compiler error appears, which is what fails if the
+    hook is moved to `Build`.
 
 - **Sdk.Windows/**, **Sdk.Linux/**, **Sdk.macOS/**: Desktop per-OS app SDKs
   - RID-based presets on the base `net10.0` runtime (no extra prerequisites)
