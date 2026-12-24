@@ -79,8 +79,8 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 			return;
 		}
 
-		// Check if the statement throws ArgumentNullException
-		if (!ThrowsArgumentNullException(ifStatement.Statement, context.SemanticModel))
+		// Check if the statement throws an ArgumentNullException that Ensure.NotNull reproduces
+		if (!ThrowsArgumentNullException(ifStatement.Statement, argumentName, context.SemanticModel))
 		{
 			return;
 		}
@@ -110,13 +110,13 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 			return;
 		}
 
-		if (!IsArgumentNullExceptionCreation(throwExpr.Expression, context.SemanticModel))
+		// Get the argument name from the left side
+		string argumentName = coalesceExpr.Left.ToString();
+
+		if (!IsArgumentNullExceptionCreation(throwExpr.Expression, argumentName, context.SemanticModel))
 		{
 			return;
 		}
-
-		// Get the argument name from the left side
-		string argumentName = coalesceExpr.Left.ToString();
 
 		ImmutableDictionary<string, string?> properties = ImmutableDictionary<string, string?>.Empty
 			.Add(ArgumentNameProperty, argumentName);
@@ -166,12 +166,12 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 		condition is BinaryExpressionSyntax binaryExpr &&
 		semanticModel.GetSymbolInfo(binaryExpr).Symbol is IMethodSymbol { MethodKind: MethodKind.UserDefinedOperator };
 
-	private static bool ThrowsArgumentNullException(StatementSyntax statement, SemanticModel semanticModel)
+	private static bool ThrowsArgumentNullException(StatementSyntax statement, string argumentName, SemanticModel semanticModel)
 	{
 		// Handle direct throw statement
 		if (statement is ThrowStatementSyntax throwStatement)
 		{
-			return IsArgumentNullExceptionCreation(throwStatement.Expression, semanticModel);
+			return IsArgumentNullExceptionCreation(throwStatement.Expression, argumentName, semanticModel);
 		}
 
 		// Handle block with single throw statement
@@ -179,40 +179,54 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 		{
 			if (block.Statements[0] is ThrowStatementSyntax blockThrowStatement)
 			{
-				return IsArgumentNullExceptionCreation(blockThrowStatement.Expression, semanticModel);
+				return IsArgumentNullExceptionCreation(blockThrowStatement.Expression, argumentName, semanticModel);
 			}
 		}
 
 		return false;
 	}
 
-	private static bool IsArgumentNullExceptionCreation(ExpressionSyntax? expression, SemanticModel semanticModel)
+	/// <summary>
+	/// Whether <paramref name="expression"/> creates an <see cref="System.ArgumentNullException"/> that
+	/// <c>Ensure.NotNull(argumentName)</c> reproduces: one with no arguments, or with only a constant
+	/// <c>paramName</c> equal to <paramref name="argumentName"/>, which is the name
+	/// <c>Ensure.NotNull</c> reports. A message, an inner exception or any other <c>paramName</c> would be
+	/// lost or changed by the fix (ktsu-dev/Sdk#107).
+	/// </summary>
+	private static bool IsArgumentNullExceptionCreation(ExpressionSyntax? expression, string argumentName, SemanticModel semanticModel)
 	{
-		if (expression is null)
+		if (expression is not BaseObjectCreationExpressionSyntax creation)
 		{
 			return false;
 		}
 
-		// Check if this is a new ArgumentNullException(...)
-		if (expression is ObjectCreationExpressionSyntax objectCreation)
+		// new ArgumentNullException(...) or a target-typed new(...)
+		ITypeSymbol? type = creation is ObjectCreationExpressionSyntax objectCreation
+			? semanticModel.GetSymbolInfo(objectCreation.Type).Symbol as ITypeSymbol
+			: semanticModel.GetTypeInfo(creation).Type;
+		if (type?.ToDisplayString() != "System.ArgumentNullException")
 		{
-			ISymbol? symbol = semanticModel.GetSymbolInfo(objectCreation.Type).Symbol;
-			if (symbol is INamedTypeSymbol typeSymbol)
-			{
-				return typeSymbol.ToDisplayString() == "System.ArgumentNullException";
-			}
+			return false;
 		}
 
-		// Handle implicit object creation: throw new("paramName")
-		if (expression is ImplicitObjectCreationExpressionSyntax implicitCreation)
+		SeparatedSyntaxList<ArgumentSyntax> arguments = creation.ArgumentList?.Arguments ?? default;
+		if (arguments.Count == 0)
 		{
-			TypeInfo typeInfo = semanticModel.GetTypeInfo(implicitCreation);
-			if (typeInfo.Type is INamedTypeSymbol typeSymbol)
-			{
-				return typeSymbol.ToDisplayString() == "System.ArgumentNullException";
-			}
+			return creation.Initializer is null;
 		}
 
-		return false;
+		if (arguments.Count != 1 || creation.Initializer is not null)
+		{
+			return false;
+		}
+
+		if (semanticModel.GetSymbolInfo(creation).Symbol is not IMethodSymbol { Parameters.Length: 1 } constructor ||
+			constructor.Parameters[0].Name != "paramName")
+		{
+			return false;
+		}
+
+		Optional<object?> paramName = semanticModel.GetConstantValue(arguments[0].Expression);
+		return paramName.HasValue && paramName.Value is string name && name == argumentName;
 	}
 }

@@ -615,6 +615,7 @@ The SDK automatically includes the `ktsu.Sdk.Analyzers` package (with version sy
 - Detects patterns like `if (x == null) throw new ArgumentNullException(...)`
 - Detects patterns like `if (x is null) throw new ArgumentNullException(...)`
 - Detects patterns like `x ?? throw new ArgumentNullException(...)`
+- Reports only checks the fix keeps intact: an exception with no arguments, or with just a `paramName` naming the checked expression. A check with a message, an inner exception or a different `paramName` is left alone, since `Ensure.NotNull` would change its `Message` or `ParamName`
 - Code fixer automatically replaces with Ensure.NotNull
 
 **KTSU0005 (Error)**: Orphaned `PackageVersion` entry in `Directory.Packages.props`

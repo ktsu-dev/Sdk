@@ -67,6 +67,16 @@ internal static class CodeFixHarness
         return (fixedSource, errors);
     }
 
+    /// <summary>
+    /// Runs the analyzer over the source and returns the diagnostics it reports.
+    /// </summary>
+    internal static async Task<ImmutableArray<Diagnostic>> DiagnoseAsync(DiagnosticAnalyzer analyzer, string source)
+    {
+        using AdhocWorkspace workspace = new();
+        Document document = CreateDocument(workspace, source);
+        return await AnalyzeAsync(analyzer, document).ConfigureAwait(false);
+    }
+
     private static Document CreateDocument(AdhocWorkspace workspace, string source)
     {
         Project project = workspace.AddProject("Subject", LanguageNames.CSharp)
@@ -86,6 +96,8 @@ internal static class CodeFixHarness
             throw new InvalidOperationException("The source under test does not compile: " + string.Join("; ", compileErrors));
         }
 
-        return await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync().ConfigureAwait(false);
+        // Only the subject's diagnostics: the Ensure stand-in is itself a null check.
+        ImmutableArray<Diagnostic> diagnostics = await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync().ConfigureAwait(false);
+        return [.. diagnostics.Where(d => d.Location.SourceTree?.FilePath == document.FilePath || d.Location.SourceTree?.FilePath == document.Name)];
     }
 }
