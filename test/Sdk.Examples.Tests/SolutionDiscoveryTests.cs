@@ -128,6 +128,76 @@ public sealed class SolutionDiscoveryTests
     }
 
     /// <summary>
+    /// A single project with no solution file, holding its own metadata (what
+    /// <c>dotnet new classlib</c> gives): the project directory is the solution directory, so
+    /// VERSION.md beside the project is read. The old fallback took the parent directory and
+    /// silently packed version 1.0.0 (ktsu-dev/Sdk#75).
+    /// </summary>
+    [TestMethod]
+    public void NoSolution_MetadataBesideTheProject_IsRead()
+    {
+        using ExampleWorkspace workspace = CreateWithoutSolution("Foo");
+        workspace.WriteFile("Foo/VERSION.md", "1.2.3\n");
+
+        IReadOnlyDictionary<string, string> props = workspace.Evaluate("Foo/Foo.csproj", "SolutionDir", "Version");
+
+        AssertSameDirectory(Path.Join(workspace.Root, "Foo"), props["SolutionDir"]);
+        Assert.AreEqual("1.2.3", props["Version"], "Version");
+    }
+
+    /// <summary>
+    /// With no solution file, the nearest ancestor holding a repository marker is the solution
+    /// directory, however deep the project sits, rather than whatever directory is one above it.
+    /// </summary>
+    [TestMethod]
+    public void NoSolution_NearestRepositoryMarker_IsTheSolutionDirectory()
+    {
+        using ExampleWorkspace workspace = CreateWithoutSolution("src/Foo");
+        workspace.WriteFile("VERSION.md", "1.2.3\n");
+
+        IReadOnlyDictionary<string, string> props = workspace.Evaluate("src/Foo/Foo.csproj", "SolutionDir", "Version");
+
+        AssertSameDirectory(workspace.Root, props["SolutionDir"]);
+        Assert.AreEqual("1.2.3", props["Version"], "Version");
+    }
+
+    /// <summary>
+    /// With no solution file and no repository marker in reach, the project directory is used, not
+    /// a directory outside the project that the SDK knows nothing about.
+    /// </summary>
+    [TestMethod]
+    public void NoSolution_NoRepositoryMarker_FallsBackToTheProjectDirectory()
+    {
+        using ExampleWorkspace workspace = CreateWithoutSolution("Foo");
+        File.Delete(Path.Join(workspace.Root, "Directory.Packages.props"));
+
+        IReadOnlyDictionary<string, string> props = workspace.Evaluate("Foo/Foo.csproj", "SolutionDir");
+
+        AssertSameDirectory(Path.Join(workspace.Root, "Foo"), props["SolutionDir"]);
+    }
+
+    /// <summary>
+    /// Copies the Library demo, removes its solution file, and puts the demo's library project at
+    /// <paramref name="projectDirectory"/>/Foo.csproj. The workspace root keeps the demo's
+    /// Directory.Packages.props.
+    /// </summary>
+    private static ExampleWorkspace CreateWithoutSolution(string projectDirectory)
+    {
+        ExampleWorkspace workspace = ExampleWorkspace.Create(RepoLayout.Demo("Library"));
+        File.Delete(Path.Join(workspace.Root, "Library.sln"));
+        string library = Path.Join(workspace.Root, "Library", "Library.csproj");
+        workspace.WriteFile($"{projectDirectory}/Foo.csproj", File.ReadAllText(library));
+        Directory.Delete(Path.Join(workspace.Root, "Library"), recursive: true);
+        return workspace;
+    }
+
+    private static void AssertSameDirectory(string expected, string actual) =>
+        Assert.AreEqual(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(expected)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(actual)),
+            "SolutionDir");
+
+    /// <summary>
     /// Builds a solution directory named <paramref name="directory"/> inside the Tool demo's
     /// workspace, holding <c>Demo.Tool</c> and the given solution files, written in the order given.
     /// The workspace root keeps the demo's packages props, which the nested project inherits.
