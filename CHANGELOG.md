@@ -1,3 +1,8 @@
+## v2.32.3 (patch)
+
+Changes since v2.32.2:
+
+- Leave KTSU0003 and KTSU0004 off values Ensure.NotNull cannot take [patch] ([@Claude](https://github.com/Claude))
 ## v2.32.2 (patch)
 
 Changes since v2.32.1:
