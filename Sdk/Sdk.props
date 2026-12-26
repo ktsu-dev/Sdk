@@ -382,7 +382,13 @@
     <IsGodotProject Condition="'$(MSBuildProjectName)' == '$(GodotProjectName)'">true</IsGodotProject>
     <IsToolProject>false</IsToolProject>
     <IsToolProject Condition="'$(MSBuildProjectName)' == '$(ToolProjectName)'">true</IsToolProject>
-    <IsTestProject>false</IsTestProject>
+    <!-- Unlike the flags above, IsTestProject can already be set when this file is evaluated:
+         Microsoft.NET.Test.Sdk's props set it through nuget.g.props, and a consumer can set it in
+         Directory.Build.props. Both are imported before this file, so only a missing value is
+         defaulted, and the name probe can only ever turn it on. Otherwise a test project named
+         outside the probe (Foo.IntegrationTests, Foo.Specs) was reset to a library and given the
+         netstandard targets the test SDK does not support (ktsu-dev/Sdk#72). -->
+    <IsTestProject Condition="'$(IsTestProject)' == ''">false</IsTestProject>
     <IsTestProject Condition="'$(MSBuildProjectName)' == '$(TestProjectName)'">true</IsTestProject>
 
     <!-- Descriptive properties.
