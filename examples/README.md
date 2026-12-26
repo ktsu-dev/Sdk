@@ -83,6 +83,7 @@ One folder is the inverse — a regression guard that is **expected to build cle
 | Example | Guards against | Why it must pass |
 | --- | --- | --- |
 | `KTSU0005-OrphanedPackageVersion-CrossProject` | False KTSU0005 | A `PackageVersion` referenced only by a sibling project must not be reported as an orphan when another project is built on its own. |
+| `KTSU0005-OrphanedPackageVersion-AboveSolution` | KTSU0005 | `Directory.Packages.props` one level above the solution directory: its unused entry is still reported, and an entry used only by a project outside the solution directory but under the file is not (ktsu-dev/Sdk#123). |
 | `KTSU0005-OrphanedPackageVersion-Allowlisted` | False KTSU0005 | SDK-governed packages (KTSU0001 standard packages, `Microsoft.Testing.Extensions.*` runner family injected into test projects) must not be flagged even with no direct `PackageReference`. |
 | `KTSU0008-FrameworkOverridingPackage-Pinned` | False KTSU0008 | The shape KTSU0008's own code fix produces — version pinned to the framework's, `NoWarn="NU1510"` on the item — must build cleanly. A framework-supplied package is referenced almost everywhere, so a rule that fired on the pinned shape too would fail every build it touched. |
 
