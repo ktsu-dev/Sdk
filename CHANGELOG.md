@@ -1,3 +1,9 @@
+## v2.32.4 (patch)
+
+Changes since v2.32.3:
+
+- [patch] Read the Directory.Packages.props NuGet imports, not one in the solution directory ([@Claude](https://github.com/Claude))
+- Merge remote-tracking branch 'origin/main' into claude/cpm-file-above-solution ([@Claude](https://github.com/Claude))
 ## v2.32.3 (patch)
 
 Changes since v2.32.2:
