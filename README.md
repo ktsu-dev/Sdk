@@ -892,6 +892,8 @@ failure has a different cause.
 
 **Solution**: The SDK searches up to 5 directory levels. Ensure your project is within 5 levels of your .sln file, or manually set `<SolutionDir>` in your project.
 
+With no solution file within those 5 levels, `SolutionDir` is the nearest of the same directories that holds `.git`, `Directory.Packages.props` or `VERSION.md`, and otherwise the project directory. Metadata files such as `VERSION.md`, `AUTHORS.md` and `COPYRIGHT.md` are read from `SolutionDir`.
+
 ## Requirements
 
 - .NET SDK 5.0 or later (optimized for .NET SDK 10.0)

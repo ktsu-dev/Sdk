@@ -56,8 +56,41 @@
     <SolutionDir Condition="'$(_HasSolution0)' != 'true' And '$(_HasSolution1)' != 'true' And '$(_HasSolution2)' != 'true' And '$(_HasSolution3)' != 'true' And '$(_HasSolution4)' == 'true'">$(_SearchDir4)</SolutionDir>
     <SolutionDir Condition="'$(_HasSolution0)' != 'true' And '$(_HasSolution1)' != 'true' And '$(_HasSolution2)' != 'true' And '$(_HasSolution3)' != 'true' And '$(_HasSolution4)' != 'true' And '$(_HasSolution5)' == 'true'">$(_SearchDir5)</SolutionDir>
 
-    <!-- Fallback to parent directory if no solution found within 5 levels -->
-    <SolutionDir Condition="'$(_HasSolution0)' != 'true' And '$(_HasSolution1)' != 'true' And '$(_HasSolution2)' != 'true' And '$(_HasSolution3)' != 'true' And '$(_HasSolution4)' != 'true' And '$(_HasSolution5)' != 'true'">$([System.IO.Path]::Combine($(MSBuildProjectDirectory), `..`))</SolutionDir>
+    <!-- No solution within 5 levels: use the nearest of the same directories that holds a
+         repository marker (.git, Directory.Packages.props or VERSION.md), else the project
+         directory itself. VERSION.md, AUTHORS.md, COPYRIGHT.md and the rest are read only from
+         SolutionDir, so the old unconditional fallback to the parent directory silently dropped
+         them for a single project with no solution file (what `dotnet new classlib` gives), and
+         the same project got a different Version and Copyright depending on whether a solution
+         file happened to exist (ktsu-dev/Sdk#75). -->
+    <_KtsuNoSolution>false</_KtsuNoSolution>
+    <_KtsuNoSolution Condition="'$(_HasSolution0)' != 'true' And '$(_HasSolution1)' != 'true' And '$(_HasSolution2)' != 'true' And '$(_HasSolution3)' != 'true' And '$(_HasSolution4)' != 'true' And '$(_HasSolution5)' != 'true'">true</_KtsuNoSolution>
+    <_HasRepoMarker0>false</_HasRepoMarker0>
+    <_HasRepoMarker0 Condition="'$(_KtsuNoSolution)' == 'true' And '$(_SearchDir0)' != '' And (Exists('$(_SearchDir0)/.git') Or Exists('$(_SearchDir0)/Directory.Packages.props') Or Exists('$(_SearchDir0)/VERSION.md'))">true</_HasRepoMarker0>
+    <_HasRepoMarker1>false</_HasRepoMarker1>
+    <_HasRepoMarker1 Condition="'$(_KtsuNoSolution)' == 'true' And '$(_SearchDir1)' != '' And (Exists('$(_SearchDir1)/.git') Or Exists('$(_SearchDir1)/Directory.Packages.props') Or Exists('$(_SearchDir1)/VERSION.md'))">true</_HasRepoMarker1>
+    <_HasRepoMarker2>false</_HasRepoMarker2>
+    <_HasRepoMarker2 Condition="'$(_KtsuNoSolution)' == 'true' And '$(_SearchDir2)' != '' And (Exists('$(_SearchDir2)/.git') Or Exists('$(_SearchDir2)/Directory.Packages.props') Or Exists('$(_SearchDir2)/VERSION.md'))">true</_HasRepoMarker2>
+    <_HasRepoMarker3>false</_HasRepoMarker3>
+    <_HasRepoMarker3 Condition="'$(_KtsuNoSolution)' == 'true' And '$(_SearchDir3)' != '' And (Exists('$(_SearchDir3)/.git') Or Exists('$(_SearchDir3)/Directory.Packages.props') Or Exists('$(_SearchDir3)/VERSION.md'))">true</_HasRepoMarker3>
+    <_HasRepoMarker4>false</_HasRepoMarker4>
+    <_HasRepoMarker4 Condition="'$(_KtsuNoSolution)' == 'true' And '$(_SearchDir4)' != '' And (Exists('$(_SearchDir4)/.git') Or Exists('$(_SearchDir4)/Directory.Packages.props') Or Exists('$(_SearchDir4)/VERSION.md'))">true</_HasRepoMarker4>
+    <_HasRepoMarker5>false</_HasRepoMarker5>
+    <_HasRepoMarker5 Condition="'$(_KtsuNoSolution)' == 'true' And '$(_SearchDir5)' != '' And (Exists('$(_SearchDir5)/.git') Or Exists('$(_SearchDir5)/Directory.Packages.props') Or Exists('$(_SearchDir5)/VERSION.md'))">true</_HasRepoMarker5>
+    <_KtsuRepoMarkerFound>false</_KtsuRepoMarkerFound>
+    <SolutionDir Condition="'$(_HasRepoMarker0)' == 'true'">$(_SearchDir0)</SolutionDir>
+    <_KtsuRepoMarkerFound Condition="'$(_HasRepoMarker0)' == 'true'">true</_KtsuRepoMarkerFound>
+    <SolutionDir Condition="'$(_HasRepoMarker1)' == 'true' And '$(_HasRepoMarker0)' != 'true'">$(_SearchDir1)</SolutionDir>
+    <_KtsuRepoMarkerFound Condition="'$(_HasRepoMarker1)' == 'true'">true</_KtsuRepoMarkerFound>
+    <SolutionDir Condition="'$(_HasRepoMarker2)' == 'true' And '$(_HasRepoMarker0)' != 'true' And '$(_HasRepoMarker1)' != 'true'">$(_SearchDir2)</SolutionDir>
+    <_KtsuRepoMarkerFound Condition="'$(_HasRepoMarker2)' == 'true'">true</_KtsuRepoMarkerFound>
+    <SolutionDir Condition="'$(_HasRepoMarker3)' == 'true' And '$(_HasRepoMarker0)' != 'true' And '$(_HasRepoMarker1)' != 'true' And '$(_HasRepoMarker2)' != 'true'">$(_SearchDir3)</SolutionDir>
+    <_KtsuRepoMarkerFound Condition="'$(_HasRepoMarker3)' == 'true'">true</_KtsuRepoMarkerFound>
+    <SolutionDir Condition="'$(_HasRepoMarker4)' == 'true' And '$(_HasRepoMarker0)' != 'true' And '$(_HasRepoMarker1)' != 'true' And '$(_HasRepoMarker2)' != 'true' And '$(_HasRepoMarker3)' != 'true'">$(_SearchDir4)</SolutionDir>
+    <_KtsuRepoMarkerFound Condition="'$(_HasRepoMarker4)' == 'true'">true</_KtsuRepoMarkerFound>
+    <SolutionDir Condition="'$(_HasRepoMarker5)' == 'true' And '$(_HasRepoMarker0)' != 'true' And '$(_HasRepoMarker1)' != 'true' And '$(_HasRepoMarker2)' != 'true' And '$(_HasRepoMarker3)' != 'true' And '$(_HasRepoMarker4)' != 'true'">$(_SearchDir5)</SolutionDir>
+    <_KtsuRepoMarkerFound Condition="'$(_HasRepoMarker5)' == 'true'">true</_KtsuRepoMarkerFound>
+    <SolutionDir Condition="'$(_KtsuNoSolution)' == 'true' And '$(_KtsuRepoMarkerFound)' != 'true'">$(MSBuildProjectDirectory)</SolutionDir>
 
     <!-- Find solution file safely - only set if solution files exist. Prefer .slnx, then .sln. -->
     <_SolutionFilesSlnx>$([System.IO.Directory]::GetFiles("$(SolutionDir)", "*.slnx"))</_SolutionFilesSlnx>
