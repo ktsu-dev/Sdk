@@ -83,8 +83,12 @@
 
       <!-- KTSU0007: the PrivateAssets metadata of the Polyfill reference. Metadata does not reach
            the compilation references, so the analyzer reads the evaluated value from here. This
-           covers both the attribute and the child-element spelling. -->
+           covers both the attribute and the child-element spelling.
+           The separators become commas: the value reaches the analyzer through the generated
+           .editorconfig, where ';' starts a comment, so a spelled-out list arrived as its first
+           flag alone and a value NuGet treats as "all" failed KTSU0007 (ktsu-dev/Sdk#84). -->
       <PolyfillPrivateAssets>@(_Polyfill->'%(PrivateAssets)')</PolyfillPrivateAssets>
+      <PolyfillPrivateAssets>$(PolyfillPrivateAssets.Replace(';', ','))</PolyfillPrivateAssets>
     </PropertyGroup>
   </Target>
 
@@ -335,7 +339,7 @@
        still restores when a repository sets CentralPackageVersionOverrideEnabled=false (NU1013,
        ktsu-dev/Sdk#105). -->
   <ItemGroup>
-    <PackageReference Include="ktsu.Sdk.Analyzers" Version="{version}" IsImplicitlyDefined="true" Condition="$(IsTestProject) == 'false'">
+    <PackageReference Include="ktsu.Sdk.Analyzers" Version="2.32.1-local6337efc0" IsImplicitlyDefined="true" Condition="$(IsTestProject) == 'false'">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>

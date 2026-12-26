@@ -11,6 +11,8 @@ using Sdk.Examples.Tests.Infrastructure;
 [TestClass]
 public sealed class AnalyzerTriggerTests
 {
+    private const string SevenIncludeFlags = "compile;runtime;build;contentFiles;analyzers;native;buildTransitive";
+
     /// <param name="folder">The analyzer example directory under examples/analyzers.</param>
     /// <param name="project">The project to build, relative to the example directory.</param>
     /// <param name="diagnostic">The KTSU id expected to fire.</param>
@@ -230,6 +232,54 @@ public sealed class AnalyzerTriggerTests
             diagnostic,
             $"Expected {diagnostic} in the build output.{Environment.NewLine}{result.Output}");
         Assert.IsFalse(result.Succeeded, $"Expected {diagnostic} to fail the build.{Environment.NewLine}{result.Output}");
+    }
+
+    /// <summary>
+    /// A <c>PrivateAssets</c> value naming NuGet's seven include flags is the same as <c>all</c> to
+    /// NuGet, so KTSU0007 must accept it for a build-time package and KTSU0008 must still report a
+    /// framework-overriding package marked that way (ktsu-dev/Sdk#84).
+    /// </summary>
+    /// <param name="folder">The analyzer example directory under examples/analyzers.</param>
+    /// <param name="project">The project to build, relative to the example directory.</param>
+    /// <param name="original">The reference in the example project to rewrite.</param>
+    /// <param name="replacement">The reference spelled with the seven include flags.</param>
+    /// <param name="diagnostic">The KTSU id under test.</param>
+    /// <param name="expected">Whether <paramref name="diagnostic"/> is expected to fire.</param>
+    [TestMethod]
+    [DataRow(
+        "KTSU0007-NonPrivatePolyfill", "NonPrivatePolyfill/NonPrivatePolyfill.csproj",
+        "<PackageReference Include=\"Polyfill\" />",
+        "<PackageReference Include=\"Polyfill\" PrivateAssets=\"" + SevenIncludeFlags + "\" />",
+        "KTSU0007", false,
+        DisplayName = "KTSU0007 accepts the seven include flags")]
+    [DataRow(
+        "KTSU0008-FrameworkOverridingPackage", "FrameworkOverridingPackage/FrameworkOverridingPackage.csproj",
+        "<PackageReference Include=\"System.Text.Json\" PrivateAssets=\"all\"",
+        "<PackageReference Include=\"System.Text.Json\" PrivateAssets=\"" + SevenIncludeFlags + "\"",
+        "KTSU0008", true,
+        DisplayName = "KTSU0008 reports a package private through the seven include flags")]
+    public void Analyzer_TreatsTheSevenIncludeFlagsAsAll(
+        string folder, string project, string original, string replacement, string diagnostic, bool expected)
+    {
+        using ExampleWorkspace workspace = ExampleWorkspace.Create(RepoLayout.Analyzer(folder));
+
+        string projectPath = Path.Join(workspace.Root, project);
+        string text = File.ReadAllText(projectPath);
+        StringAssert.Contains(text, original, "The example no longer has the expected reference.");
+        File.WriteAllText(projectPath, text.Replace(original, replacement, StringComparison.Ordinal));
+
+        CliResult result = workspace.Build(project);
+        List<string> diagnostics = [.. result.KtsuDiagnostics()];
+
+        if (expected)
+        {
+            CollectionAssert.Contains(diagnostics, diagnostic, $"Expected {diagnostic}.{Environment.NewLine}{result.Output}");
+        }
+        else
+        {
+            CollectionAssert.DoesNotContain(diagnostics, diagnostic, $"{diagnostic} fired.{Environment.NewLine}{result.Output}");
+            Assert.IsTrue(result.Succeeded, $"Expected a clean build.{Environment.NewLine}{result.Output}");
+        }
     }
 
     /// <summary>
