@@ -609,12 +609,14 @@ The SDK automatically includes the `ktsu.Sdk.Analyzers` package (with version sy
 - ArgumentNullException.ThrowIfNull was introduced in .NET 6
 - Ensure.NotNull from the Polyfill package maintains compatibility with older frameworks
 - Code fixer automatically replaces the invocation
+- Ignores an argument not known to be a reference type, which `ThrowIfNull` accepts and the class-constrained `Ensure.NotNull` does not
 
 **KTSU0004 (Error)**: Use Ensure.NotNull instead of manual null checks
 
 - Detects patterns like `if (x == null) throw new ArgumentNullException(...)`
 - Detects patterns like `if (x is null) throw new ArgumentNullException(...)`
 - Detects patterns like `x ?? throw new ArgumentNullException(...)`
+- Ignores a value not known to be a reference type (an unconstrained or `struct` type parameter, or a `Nullable<T>`), since `Ensure.NotNull` is constrained `where T : class`
 - Code fixer automatically replaces with Ensure.NotNull
 
 **KTSU0005 (Error)**: Orphaned `PackageVersion` entry in `Directory.Packages.props`
