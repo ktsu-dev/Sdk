@@ -339,7 +339,7 @@
        still restores when a repository sets CentralPackageVersionOverrideEnabled=false (NU1013,
        ktsu-dev/Sdk#105). -->
   <ItemGroup>
-    <PackageReference Include="ktsu.Sdk.Analyzers" Version="2.32.1-local6337efc0" IsImplicitlyDefined="true" Condition="$(IsTestProject) == 'false'">
+    <PackageReference Include="ktsu.Sdk.Analyzers" Version="{version}" IsImplicitlyDefined="true" Condition="$(IsTestProject) == 'false'">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>

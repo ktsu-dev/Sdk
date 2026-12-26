@@ -63,7 +63,7 @@ internal static class PrivateAssets
 
 		HashSet<string> tokens = new(StringComparer.OrdinalIgnoreCase);
 
-		foreach (string trimmed in privateAssets!.Split(Separators)
+		foreach (string trimmed in privateAssets.Split(Separators)
 			.Select(static token => token.Trim())
 			.Where(static token => token.Length > 0))
 		{
