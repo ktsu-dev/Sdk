@@ -1,3 +1,22 @@
+## v2.32.4 (patch)
+
+Changes since v2.32.3:
+
+- [patch] Read the Directory.Packages.props NuGet imports, not one in the solution directory ([@Claude](https://github.com/Claude))
+- Merge remote-tracking branch 'origin/main' into claude/cpm-file-above-solution ([@Claude](https://github.com/Claude))
+## v2.32.3 (patch)
+
+Changes since v2.32.2:
+
+- Leave KTSU0003 and KTSU0004 off values Ensure.NotNull cannot take [patch] ([@Claude](https://github.com/Claude))
+## v2.32.2 (patch)
+
+Changes since v2.32.1:
+
+- [patch] Accept PrivateAssets spelled with NuGet's seven include flags in KTSU0007 and KTSU0008 ([@Claude](https://github.com/Claude))
+- [patch] Fall back to the nearest repository root, not the parent, when there is no solution ([@Claude](https://github.com/Claude))
+- [patch] Keep an IsTestProject set before the SDK is imported ([@Claude](https://github.com/Claude))
+- [patch] Restore the analyzer version token in Sdk.targets ([@Claude](https://github.com/Claude))
 ## v2.32.1 (patch)
 
 Changes since v2.32.0:

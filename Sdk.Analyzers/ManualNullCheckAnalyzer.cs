@@ -68,11 +68,13 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 		}
 
 		// Check if the condition is a null check
-		string? argumentName = GetNullCheckArgumentName(ifStatement.Condition);
-		if (argumentName is null)
+		ExpressionSyntax? checkedExpression = GetNullCheckedExpression(ifStatement.Condition);
+		if (checkedExpression is null || !EnsureNotNullTarget.Accepts(checkedExpression, context.SemanticModel))
 		{
 			return;
 		}
+
+		string argumentName = checkedExpression.ToString();
 
 		// Ensure.NotNull tests `is null`, a reference check. A type with its own operator ==, such as
 		// UnityEngine.Object, can compare equal to null while the reference is not null, so its guard
@@ -126,6 +128,11 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 			return;
 		}
 
+		if (!EnsureNotNullTarget.Accepts(coalesceExpr.Left, context.SemanticModel))
+		{
+			return;
+		}
+
 		// Get the argument name from the left side
 		string argumentName = coalesceExpr.Left.ToString();
 
@@ -146,7 +153,7 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 		context.ReportDiagnostic(diagnostic);
 	}
 
-	private static string? GetNullCheckArgumentName(ExpressionSyntax condition)
+	private static ExpressionSyntax? GetNullCheckedExpression(ExpressionSyntax condition)
 	{
 		// Handle: x == null or null == x
 		if (condition is BinaryExpressionSyntax binaryExpr)
@@ -155,12 +162,12 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 			{
 				if (binaryExpr.Right.IsKind(SyntaxKind.NullLiteralExpression))
 				{
-					return binaryExpr.Left.ToString();
+					return binaryExpr.Left;
 				}
 
 				if (binaryExpr.Left.IsKind(SyntaxKind.NullLiteralExpression))
 				{
-					return binaryExpr.Right.ToString();
+					return binaryExpr.Right;
 				}
 			}
 		}
@@ -171,7 +178,7 @@ public class ManualNullCheckAnalyzer : KtsuAnalyzerBase
 			if (isPatternExpr.Pattern is ConstantPatternSyntax constantPattern &&
 				constantPattern.Expression.IsKind(SyntaxKind.NullLiteralExpression))
 			{
-				return isPatternExpr.Expression.ToString();
+				return isPatternExpr.Expression;
 			}
 		}
 

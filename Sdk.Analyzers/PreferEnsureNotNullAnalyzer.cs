@@ -58,6 +58,13 @@ public class PreferEnsureNotNullAnalyzer : KtsuAnalyzerBase
 			return;
 		}
 
+		// Ensure.NotNull is class-constrained; ThrowIfNull takes object?, so it also guards values Ensure cannot.
+		if (invocation.ArgumentList.Arguments.Count > 0 &&
+			!EnsureNotNullTarget.Accepts(invocation.ArgumentList.Arguments[0].Expression, context.SemanticModel))
+		{
+			return;
+		}
+
 		// Get the argument name for the diagnostic message
 		string argumentName = GetFirstArgumentName(invocation);
 

@@ -126,6 +126,49 @@ public sealed class TargetFrameworkPolicyTests
     }
 
     /// <summary>
+    /// A test project whose name matches none of the probed test names is still a test project
+    /// when something imported before the SDK says so: a <c>Directory.Build.props</c>, or
+    /// Microsoft.NET.Test.Sdk's own props through <c>nuget.g.props</c>. It single-targets and is
+    /// not packed (ktsu-dev/Sdk#72).
+    /// </summary>
+    /// <remarks>
+    /// Sdk.props used to reset <c>IsTestProject</c> to <c>false</c> unconditionally and let only
+    /// the name probe turn it back on, so <c>Foo.IntegrationTests</c> or <c>Foo.Specs</c> got the
+    /// library framework list, netstandard included, and failed to build against the test SDK.
+    /// </remarks>
+    [TestMethod]
+    public void TestProject_NamedOutsideTheProbe_KeepsAnIsTestProjectSetBeforeTheSdk()
+    {
+        using ExampleWorkspace workspace = ExampleWorkspace.Create(RepoLayout.Demo("Test"));
+
+        workspace.WriteFile(
+            "Calculator.IntegrationTests/Directory.Build.props",
+            """
+            <Project>
+              <PropertyGroup>
+                <IsTestProject>true</IsTestProject>
+              </PropertyGroup>
+            </Project>
+            """);
+        workspace.WriteFile(
+            "Calculator.IntegrationTests/Calculator.IntegrationTests.csproj",
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <Sdk Name="ktsu.Sdk" />
+            </Project>
+            """);
+
+        IReadOnlyDictionary<string, string> props = workspace.Evaluate(
+            "Calculator.IntegrationTests/Calculator.IntegrationTests.csproj",
+            "IsTestProject", "TargetFramework", "TargetFrameworks", "IsPackable");
+
+        Assert.AreEqual("true", props["IsTestProject"], "The SDK overwrote an IsTestProject set before it was imported.");
+        Assert.AreEqual(TargetFrameworks.Latest, props["TargetFramework"], "TargetFramework");
+        Assert.AreEqual(string.Empty, props["TargetFrameworks"], "TargetFrameworks");
+        Assert.AreEqual("false", props["IsPackable"], "IsPackable");
+    }
+
+    /// <summary>
     /// Replaces the framework properties in the Test demo's test project.
     /// </summary>
     /// <param name="workspace">The workspace holding the copied demo.</param>
@@ -150,8 +193,8 @@ public sealed class TargetFrameworkPolicyTests
         if (frameworks.Length > 0)
         {
             rewritten = rewritten.Replace(
-                "<IsTestProject>true</IsTestProject>",
-                $"<IsTestProject>true</IsTestProject>\n    <TargetFrameworks>{frameworks}</TargetFrameworks>",
+                "<PropertyGroup>",
+                $"<PropertyGroup>\n    <TargetFrameworks>{frameworks}</TargetFrameworks>",
                 StringComparison.Ordinal);
         }
 

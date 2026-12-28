@@ -1,0 +1,16 @@
+<Project>
+  <!-- ktsu-dev/Sdk#123: this file sits one level ABOVE the solution directory (src/). NuGet still
+       imports it for every project below, so KTSU0005 has to read it from NuGet's
+       DirectoryPackagesPropsPath rather than from $(SolutionDir). -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Polyfill" Version="7.0.0" />
+    <!-- Referenced only by tools/Producer, which is outside the solution directory but governed by
+         this file. Must NOT be reported. -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
+    <!-- Referenced by nothing. Must be reported as KTSU0005. -->
+    <PackageVersion Include="Humanizer.Core" Version="2.14.1" />
+  </ItemGroup>
+</Project>

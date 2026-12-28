@@ -609,6 +609,7 @@ The SDK automatically includes the `ktsu.Sdk.Analyzers` package (with version sy
 - ArgumentNullException.ThrowIfNull was introduced in .NET 6
 - Ensure.NotNull from the Polyfill package maintains compatibility with older frameworks
 - Code fixer automatically replaces the invocation
+- Ignores an argument not known to be a reference type, which `ThrowIfNull` accepts and the class-constrained `Ensure.NotNull` does not
 
 **KTSU0004 (Error)**: Use Ensure.NotNull instead of manual null checks
 
@@ -616,11 +617,13 @@ The SDK automatically includes the `ktsu.Sdk.Analyzers` package (with version sy
 - Detects patterns like `if (x is null) throw new ArgumentNullException(...)`
 - Detects patterns like `x ?? throw new ArgumentNullException(...)`
 - Reports only checks the fix keeps intact: an exception with no arguments, or with just a `paramName` naming the checked expression. A check with a message, an inner exception or a different `paramName` is left alone, since `Ensure.NotNull` would change its `Message` or `ParamName`
+- Ignores a value not known to be a reference type (an unconstrained or `struct` type parameter, or a `Nullable<T>`), since `Ensure.NotNull` is constrained `where T : class`
 - Code fixer automatically replaces with Ensure.NotNull
 
 **KTSU0005 (Error)**: Orphaned `PackageVersion` entry in `Directory.Packages.props`
 
-- Flags a centrally-managed version that no project in the solution references
+- Flags a centrally-managed version that no project under that `Directory.Packages.props` references
+- Reads the `Directory.Packages.props` NuGet imports, which may sit above the solution directory
 - Code fixer removes the entry
 - Disable with `<KtsuEnableOrphanedPackageVersionAnalysis>false</KtsuEnableOrphanedPackageVersionAnalysis>`
 
@@ -892,6 +895,8 @@ failure has a different cause.
 **Problem**: SDK reports it cannot find a solution file
 
 **Solution**: The SDK searches up to 5 directory levels. Ensure your project is within 5 levels of your .sln file, or manually set `<SolutionDir>` in your project.
+
+With no solution file within those 5 levels, `SolutionDir` is the nearest of the same directories that holds `.git`, `Directory.Packages.props` or `VERSION.md`, and otherwise the project directory. Metadata files such as `VERSION.md`, `AUTHORS.md` and `COPYRIGHT.md` are read from `SolutionDir`.
 
 ## Requirements
 

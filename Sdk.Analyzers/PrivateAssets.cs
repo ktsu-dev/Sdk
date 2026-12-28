@@ -22,25 +22,37 @@ using System.Linq;
 internal static class PrivateAssets
 {
 	/// <summary>
-	/// The asset kinds that <c>PrivateAssets="all"</c> expands to. A spelled-out value covering
-	/// every one of them is equivalent to <c>all</c>.
+	/// The asset kinds that <c>PrivateAssets="all"</c> expands to: NuGet's seven
+	/// <c>LibraryIncludeFlags</c>. A spelled-out value covering every one of them is equivalent to
+	/// <c>all</c>. <c>buildMultitargeting</c> is deliberately absent: it is a package folder that the
+	/// <c>build</c> flag covers, not an include flag, and requiring it rejected a value NuGet treats as
+	/// <c>all</c> (ktsu-dev/Sdk#84).
 	/// </summary>
 	private static readonly ImmutableHashSet<string> AllAssetKinds = ImmutableHashSet.Create(
 		StringComparer.OrdinalIgnoreCase,
 		"compile",
 		"runtime",
 		"build",
-		"buildMultitargeting",
 		"buildTransitive",
 		"contentFiles",
 		"analyzers",
 		"native");
 
 	/// <summary>
+	/// The separators between flags: semicolons as written in a project, commas as KTSU0007
+	/// receives the value through the analyzer config.
+	/// </summary>
+	private static readonly char[] Separators = [';', ','];
+
+	/// <summary>
 	/// Determines whether a <c>PrivateAssets</c> value makes a reference fully private, so that the
 	/// dependency does not appear in the produced package at all.
 	/// </summary>
-	/// <param name="privateAssets">The semicolon-separated metadata value, which may be empty.</param>
+	/// <param name="privateAssets">
+	/// The metadata value, which may be empty. Flags are separated by semicolons, as written in the
+	/// project, or by commas, as KTSU0007 receives them through the analyzer config, where a
+	/// semicolon would start a comment.
+	/// </param>
 	/// <returns><see langword="true"/> when the value is <c>all</c> or names every asset kind.</returns>
 	public static bool IsFullyPrivate(string? privateAssets)
 	{
@@ -51,7 +63,7 @@ internal static class PrivateAssets
 
 		HashSet<string> tokens = new(StringComparer.OrdinalIgnoreCase);
 
-		foreach (string trimmed in privateAssets!.Split(';')
+		foreach (string trimmed in privateAssets.Split(Separators)
 			.Select(static token => token.Trim())
 			.Where(static token => token.Length > 0))
 		{
