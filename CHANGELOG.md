@@ -1,3 +1,9 @@
+## v2.32.5 (patch)
+
+Changes since v2.32.4:
+
+- Leave KTSU0004 off null checks whose exception Ensure.NotNull would change [patch] ([@Claude](https://github.com/Claude))
+- Merge main into the KTSU0004 exception-args branch ([@Claude](https://github.com/Claude))
 ## v2.32.4 (patch)
 
 Changes since v2.32.3:
